@@ -14,6 +14,11 @@
 #endif
 #define W   whitespace
 
+#ifdef E
+#undef E
+#endif
+#define E   newline
+
 #ifdef I
 #undef I
 #endif
@@ -38,7 +43,7 @@ lexer_opcode_t       lexer_ascii_to_opcode[ 256] =
 {
    /* unprintables - sans whitespace */
    lexer_null, lexer_soh, lexer_stx,  lexer_etx, lexer_eot, lexer_enq, lexer_ack, lexer_bell,
-   lexer_backspace, W, W, W,  W, W, lexer_so, lexer_si,
+   lexer_backspace, W, E, W,  W, E, lexer_so, lexer_si,
    lexer_dle, lexer_dc1, lexer_dc2, lexer_dc3, lexer_dc4, lexer_nak, lexer_syn, lexer_etb,
    lexer_can, lexer_em,  lexer_sub, lexer_esc, lexer_fs , lexer_gs,  lexer_rs,  lexer_us,
 
@@ -98,16 +103,21 @@ char  *lexer_state_c_string_description( enum lexer_state state)
    switch( state)
    {
    case unknown                      : return( "UNKNOWN");
+
+   case whitespace                   : return( "WHITESPACE");
+   case newline                      : return( "NEWLINE");
    case multiline_comment            : return( "C_COMMENT");
-   case identifier                   : return( "IDENTIFIER");
    case eol_comment                  : return( "CPP_COMMENT");
-   case string                       : return( "STRING");
+   case ignored                      : return( "IGNORED");
+   case eof                          : return( "EOF");
+
+   case identifier                   : return( "IDENTIFIER");
    case characters                   : return( "CHARACTERS");
+   case string                       : return( "STRING");
    case number                       : return( "NUMBER");
    case integer                      : return( "INTEGER");
-   case whitespace                   : return( "WHITESPACE");
+
    case cpp                          : return( "PREPROCESS");
-   case eof                          : return( "EOF");
    case fatal                        : return( "FATAL");
    }
    return( 0);

@@ -10,12 +10,7 @@
 
 struct lexer_token
 {
-   union
-   {
-      enum lexer_state       state;
-      lexer_opcode_t         opcode;
-      uintptr_t              spacer;
-   };
+   lexer_opcode_t            opcode;
    uintptr_t                 line;
    struct lexer_rangearray   ranges;
 };
@@ -26,15 +21,21 @@ static inline void   _lexer_token_init( struct lexer_token *t,
 {
    _lexer_rangearray_init( &t->ranges, 256, allocator);
 
-   t->line  = 0;
-   t->state = unknown;
+   t->line   = 0;
+   t->opcode = unknown;
 }
+
+
+//static inline struct mulle_allocator  *_lexer_token_get_allocator( struct lexer *l)
+//{
+//   return( _lexer_rangearray_get_allocator( &l->ranges));
+//}
 
 
 static inline enum lexer_state   _lexer_token_get_state( struct lexer_token *t)
 {
    assert( t->opcode < 32);
-   return( t->state);
+   return( t->opcode);
 }
 
 
@@ -44,15 +45,57 @@ static inline lexer_opcode_t   _lexer_token_get_opcode( struct lexer_token *t)
 }
 
 
-static inline void   _lexer_token_done( struct lexer_token *t)
+static inline lexer_opcode_t   lexer_token_get_opcode( struct lexer_token *t)
 {
-  _lexer_rangearray_done( &t->ranges);
+   return( t ? t->opcode : eof);
 }
 
 
-static inline struct lexer_rangearray    *_lexer_token_get_rangearray( struct lexer_token *t)
+static inline int   _lexer_token_is_space( struct lexer_token *t)
 {
-  return( &t->ranges);
+   return( lexer_opcode_is_space( t->opcode));
+}
+
+
+static inline int   lexer_token_is_space( struct lexer_token *t)
+{
+   return( t  ? _lexer_token_is_space( t) : 0);
+}
+
+
+static inline int   _lexer_token_is_identifier( struct lexer_token *t)
+{
+   return( lexer_opcode_is_identifier( t->opcode));
+}
+
+
+static inline int   lexer_token_is_identifier( struct lexer_token *t)
+{
+   return( t  ? _lexer_token_is_identifier( t) : 0);
+}
+
+
+static inline uintptr_t   _lexer_token_get_line( struct lexer_token *t)
+{
+   return( t->line);
+}
+
+
+static inline void   _lexer_token_done( struct lexer_token *t)
+{
+   _lexer_rangearray_done( &t->ranges);
+}
+
+
+static inline struct lexer_rangearray   *_lexer_token_get_rangearray( struct lexer_token *t)
+{
+   return( &t->ranges);
+}
+
+
+static inline size_t   _lexer_token_get_rangearray_count( struct lexer_token *t)
+{
+   return( _lexer_rangearray_get_count( &t->ranges));
 }
 
 
@@ -113,21 +156,61 @@ static inline struct lexer_range *
 }
 
 
+
 static inline size_t   _lexer_token_get_bytelength( struct lexer_token *t)
 {
    return( _lexer_rangearray_get_bytelength( &t->ranges));
 }
 
 
-static inline void   _lexer_token_get_bytes( struct lexer_token *t, mulle_utf8_t *dst)
+static inline size_t   _lexer_token_get_bytes( struct lexer_token *t,
+                                               mulle_utf8_t *dst,
+                                               size_t max)
 {
-   _lexer_rangearray_get_bytes( &t->ranges, dst);
+   return( _lexer_rangearray_get_bytes( &t->ranges, dst, max));
 }
+
 
 static inline int  _lexer_token_get_byte( struct lexer_token *t, unsigned int i)
 {
    return( _lexer_rangearray_get_byte( &t->ranges, i));
 }
 
+
+static inline  int  _lexer_token_is_eof( struct lexer_token *t)
+{
+   return( t->opcode == eof);
+}
+
+
+static inline  int  lexer_token_is_eof( struct lexer_token *t)
+{
+   return( t ? _lexer_token_is_eof( t) : 1);    // 1 or ???
+}
+
+
+static inline void  _lexer_token_copy( struct lexer_token *dst,
+                                       struct lexer_token *src,
+                                       struct mulle_allocator *allocator)
+{
+   size_t                              n;
+   struct lexer_rangearrayenumerator   rover;
+   struct lexer_range                  *range;
+
+   dst->opcode = src->opcode;
+   dst->line   = src->line;
+   n           = _lexer_rangearray_get_count( &src->ranges);
+   if( ! n)
+   {
+      memset( &dst->ranges, 0, sizeof( struct lexer_rangearray));
+      return;
+   }
+
+   _lexer_rangearray_init( &dst->ranges, n, allocator);
+   rover = lexer_rangearray_enumerate( &src->ranges);
+   while( _lexer_rangearrayenumerator_next( &rover, &range))
+      _lexer_rangearray_add( &dst->ranges, *range);
+   lexer_rangearrayenumerator_done( &rover);
+}
 
 #endif

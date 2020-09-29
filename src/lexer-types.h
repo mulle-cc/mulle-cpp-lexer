@@ -16,29 +16,27 @@ enum lexer_state
 {
    unknown = 0,
 
+   // space
    whitespace,
+   newline,           // newline is interesting for cpp,so its a separte token
+   eol_comment,       // does not contain terminating newline
    multiline_comment, // basically also whitespace for the sake of parsing
-   eol_comment,       // also whitespace ?
+   ignored,           // ignored text until next 'cpp' (use for #if)
+   eof,               // like a zero sized whitespace ?
 
+   // "typed" tokens
    identifier,
    characters,
    string,
    number,           // a cpp number
    integer,          // a cpp number only containing [0-9]+
 
+   // '#'
    cpp,              // Means a '#' identified as being on a line start
-   eof,
-   fatal
+
+   fatal             // a (obsolete ?) state
 };
 #define n_lexer_states  (fatal - unknown + 1)
-
-
-typedef int16_t   lexer_state_t;
-
-static inline int   lexer_state_has_range( enum lexer_state state)
-{
-   return( state >= multiline_comment && state <= whitespace);
-}
 
 
 static inline int   lexer_state_has_hash( enum lexer_state state)
@@ -47,11 +45,11 @@ static inline int   lexer_state_has_hash( enum lexer_state state)
 }
 
 
-static inline int   lexer_state_is_space( enum lexer_state state)
+static inline int   lexer_state_is_error( enum lexer_state state)
 {
-   assert( state != unknown);
-   return( state <= eol_comment);
+   return( state >= fatal);
 }
+
 
 
 enum lexer_error
@@ -64,11 +62,6 @@ enum lexer_error
 };
 #define n_lexer_errors  (truncated_multiline_comment -  zero_character + 1)
 
-static inline int   lexer_error_has_range( enum lexer_error error)
-{
-   return( error >= truncated_characters && error <= truncated_multiline_comment);
-}
-
 
 //  a b c d  32 bit opcode
 //  d: value (lexer_state, if c is 0)     8 bits
@@ -77,7 +70,7 @@ static inline int   lexer_error_has_range( enum lexer_error error)
 //  a: associativity                      1 bit
 
 
-typedef int32_t    lexer_opcode_t;
+typedef uint32_t    lexer_opcode_t;
 
 
 #define LEXER_OPCODE( kind, value)                          \
@@ -124,15 +117,15 @@ enum lexer_opcode_kind
    lexer_multicharacter_start = 0x40,  // + -> ++ +=
    lexer_multicharacter       = 0x80,  // ++ +=
 
-   lexer_assignment       = 0x100 + 0x10, // assignment + binary operator is implicit
-   lexer_comparison       = 0x200 + 0x10  // comparison + binary operator is implicit
+   lexer_assignment           = 0x100 + 0x10, // assignment + binary operator is implicit
+   lexer_comparison           = 0x200 + 0x10  // comparison + binary operator is implicit
 };
 
 
 //
 // enum lexer_character and enum lexer_operator are the exhaustive list of
 // ASCII characters that appear in the token stream. A character 'a' can not
-// appear on its own as it is parsed as an identifier (or as string)
+// appear on its own as it is parsed as an identifier (or as a string, comment)
 //
 //  00 nul   01 soh   02 stx   03 etx   04 eot   05 enq   06 ack   07 bel
 //  08 bs    09 ht    0a nl    0b vt    0c np    0d cr    0e so    0f si
@@ -202,7 +195,7 @@ enum lexer_normal
 // Most operators are parsed into the following enums. Some operators like
 // sizeof or '(' are handled by the parser, and gain their precedence there.
 //
-// Opertaztt charset: &|^:,.=>#<-!%+?/*~
+// Opertator charset: &|^:,.=>#<-!%+?/*~
 enum lexer_operator
 {
    lexer_ampersand    = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_multicharacter_start|lexer_unary_operator|lexer_binary_operator, '&'),
@@ -285,14 +278,14 @@ static inline int  lexer_is_operator_character( int c)
 static inline int
    lexer_opcode_get_operator_precedence( lexer_opcode_t opcode)
 {
-   return( ((uint32_t) opcode >> (32 - 5)) & 0xF);
+   return( (opcode >> (32 - 5)) & 0xF);
 }
 
 
 static inline enum lexer_operator_associativity
    lexer_opcode_get_operator_associativity( lexer_opcode_t opcode)
 {
-   return( (enum lexer_operator_associativity) (opcode < 0));
+   return( (enum lexer_operator_associativity) ((int32_t) opcode < 0));
 }
 
 
@@ -324,6 +317,29 @@ static inline int   lexer_opcode_is_state_or_error( lexer_opcode_t  opcode)
 {
    return( opcode < 0x20);
 }
+
+
+static inline int   lexer_opcode_is_newline( lexer_opcode_t  opcode)
+{
+   return( opcode == newline);
+}
+
+static inline int   lexer_opcode_is_identifier( lexer_opcode_t  opcode)
+{
+   return( opcode == identifier);
+}
+
+static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
+{
+   return( opcode == eof);
+}
+
+
+static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
+{
+   return( opcode >= whitespace && opcode <= eof);
+}
+
 
 static inline int   lexer_opcode_is_normal( lexer_opcode_t  opcode)
 {
@@ -392,16 +408,9 @@ static inline int   lexer_opcode_is_ternary_operator( lexer_opcode_t  opcode)
 
 static inline int   lexer_opcode_is_operator( lexer_opcode_t  opcode)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) & (lexer_unary_operator|lexer_binary_operator|lexer_ternary_operator))
+   return( (lexer_opcode_get_opcode_kind( opcode) &
+            (lexer_unary_operator|lexer_binary_operator|lexer_ternary_operator))
                ? 1 : 0);
-}
-
-
-static inline enum lexer_operator
-   lexer_opcode_get_operator( lexer_opcode_t opcode)
-{
-   assert( lexer_opcode_is_operator( opcode));
-   return( opcode);
 }
 
 
@@ -417,6 +426,13 @@ static int   lexer_is_nonascii_character( unsigned char c)
 }
 
 
+static lexer_opcode_t   lexer_opcode_for_character( unsigned char c)
+{
+   extern lexer_opcode_t   lexer_ascii_to_opcode[ 256];
+
+   return( lexer_ascii_to_opcode[ c]);
+}
+
 static lexer_opcode_t   lexer_opcode_make( int precedence,
                                            enum lexer_operator_associativity lr,
                                            enum lexer_opcode_kind kind,
@@ -430,16 +446,9 @@ static lexer_opcode_t   lexer_opcode_make( int precedence,
 }
 
 
-static lexer_opcode_t   lexer_opcode_for_character( unsigned char c)
-{
-   extern lexer_opcode_t   lexer_ascii_to_opcode[ 256];
-
-   return( lexer_ascii_to_opcode[ c]);
-}
-
-char  *lexer_state_c_string_description( enum lexer_state state);
-char  *lexer_error_c_string_description( enum lexer_error error);
-char  *lexer_operator_c_string_description( enum lexer_operator error);
+char     *lexer_state_c_string_description( enum lexer_state state);
+char     *lexer_error_c_string_description( enum lexer_error error);
+char     *lexer_operator_c_string_description( enum lexer_operator error);
 size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, size_t length);
 
 int   lexer_state_for_c_string( uint8_t *s);

@@ -22,10 +22,25 @@ struct lexer;
 
 typedef void   lexer_callback( void *, lexer_sel_t, struct lexer *);
 
-
+// Dealing with newlines.
+//
+// An interesting EOL (non-hidden) for cpp(non-continuation) can only
+// be part of:
+//
+//    newline, eol_comment
+//
+// Multiline comment and all other tokens can contain newlines as well.
+// These are hidden by continuation handling and are represented by the
+// ranges of a token.
+//
 struct lexer
 {
-  // the token as its being parsed (keep in first position)
+   //
+   // The token as its being parsed (keep in first position)
+   // The lexer ranges in the token are private memory, which you need to copy,
+   // if you want to keep hold of them . The strings being pointed to by the
+   // ranges are not managed by the lexer though.
+   //
    struct lexer_token     token;
 
    uintptr_t              line;
@@ -59,9 +74,54 @@ struct lexer
 };
 
 
-void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length);
+void   lexer_init( struct lexer *l, mulle_utf8_t *s, size_t length);
+
+static inline void   lexer_init_data( struct lexer *l,
+                                      struct mulle_utf8_data data)
+{
+   lexer_init( l, data.characters, data.length);
+}
+
+
 int    lexer_loop( struct lexer *l);
 void   lexer_done( struct lexer *l);
+
+struct lexer_token   *_lexer_next( struct lexer *l);
+
+
+// so undecided what I prefer :)
+static inline struct lexer_token   *_lexer_next_token( struct lexer *l)
+{
+   return( _lexer_next( l));
+}
+
+
+static inline struct lexer_token   *lexer_next_token( struct lexer *l)
+{
+   if( l)
+      return( _lexer_next( l));
+   return( NULL);
+}
+
+
+static inline int   _lexer_is_logical_line_end( struct lexer *l)
+{
+   return( lexer_opcode_is_newline( l->token.opcode) ||
+           lexer_opcode_is_eof( l->token.opcode));
+
+}
+
+
+static inline int   _lexer_is_space( struct lexer *l)
+{
+   return( lexer_opcode_is_space( l->token.opcode));
+}
+
+
+static inline int   _lexer_is_identifier( struct lexer *l)
+{
+   return( lexer_opcode_is_identifier( l->token.opcode));
+}
 
 //
 // 0: don't jump
@@ -78,7 +138,7 @@ static inline int    _lexer_does_longjmp_on_eof( struct lexer *l)
    return( l->longjmp_on_eof);
 }
 
-struct lexer_token   *_lexer_next( struct lexer *l);
+
 
 
 static inline struct lexer_token   *_lexer_get_token( struct lexer *l)
@@ -102,7 +162,7 @@ static inline void   _lexer_set_userinfo( struct lexer *l, void *userinfo)
 // TODO: since lexer token is always the same, we
 static inline void   _lexer_perform_callback( struct lexer *l)
 {
-   assert( l->token.state != unknown);
+   assert( l->token.opcode != unknown);
    (*l->output)( l->output_self, l->output_sel, l);
 }
 
@@ -128,10 +188,10 @@ static inline uintptr_t
 }
 
 
-static inline void
-   _lexer_get_token_bytes( struct lexer *l, mulle_utf8_t *dst)
+static inline size_t
+   _lexer_get_token_bytes( struct lexer *l, mulle_utf8_t *dst, size_t max)
 {
-   _lexer_token_get_bytes( &l->token, dst);
+   return( _lexer_token_get_bytes( &l->token, dst, max));
 }
 
 

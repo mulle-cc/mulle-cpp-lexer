@@ -24,6 +24,35 @@ The tokens aren't checked for keywords yet.
 > The lexers operation has been modeled after
 > [gcc](https://gcc.gnu.org/onlinedocs/cpp/Tokenization.html#Tokenization)
 
+## Direct mode
+
+You setup a string to lex with `lexer_init`. Ask the lexer repeatedly for the next token with `lexer_next_token`. The token you get is always
+the same, but the contents vary. If you want to keep the token information,
+you need to copy it.
+
+Then finish things up with `lexer_done`
+
+```
+void   lex_demo( void)
+{
+   struct lexer         l;
+   struct lexer_token   *t;
+
+   lexer_init( &l, "/* comment */\nint main() { return( 0); }\n", -1);
+   lexer_set_callback( &l, callback, NULL, 0);
+   do
+   {
+      t = lexer_next_token( &l);
+      printf( "%d\n", (int) t->opcode);
+   }
+   while( t->opcode != eof);
+
+   lexer_done( &l);
+}
+```
+
+## Callback mode
+
 You setup a string to lex with `lexer_init`. Then provide a callback for the
 lexer with `lexer_set_output`. Run the lexer with `lexer_loop`, it will
 repeately call the callback with a lexed token. The token you get is always
@@ -38,7 +67,7 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
 {
    struct lexer_token  *t;
 
-   t = lexer_get_token( l);
+   t = _lexer_get_token( l);
    printf( "%d\n", (int) t->opcode);
 }
 
@@ -48,7 +77,7 @@ void   lex_demo( void)
    struct lexer   l;
 
    lexer_init( &l, "/* comment */\nint main() { return( 0); }\n", -1);
-   lexer_set_output( &l, callback, NULL, 0);
+   lexer_set_callback( &l, callback, NULL, 0);
    lexer_loop( &l);
    lexer_done( &l);
 }

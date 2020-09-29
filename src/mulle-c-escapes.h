@@ -1,6 +1,10 @@
 #ifndef mulle_c_escapes_h__
 #define mulle_c_escapes_h__
 
+#include <stddef.h>
+#include <stdint.h>
+
+
 enum mulle_escape_character_type
 {
    escape_invalid = -1,
@@ -57,6 +61,36 @@ static inline enum mulle_escape_character_type
          return( escape_letter);
    }
    return( escape_invalid);
+}
+
+
+// max 3 octal characters,
+// it's inline for now, though it shouldn't be
+static inline unsigned int   _mulle_unescape_octal_digits( char *s,
+                                                           size_t len,
+                                                           char **end)
+{
+   unsigned int   c;  // gcc/clang compatible
+   char           *sentinel;
+
+   if( len > 3)
+      len = 3;
+   sentinel = &s[ len];
+
+   c = 0;
+   while( *s >= '0' && *s <= '7')
+   {
+      c <<= 7;
+      c  |= *s - '0';
+      ++s;
+
+      if( s >= sentinel)
+         break;
+   }
+
+   if( end)
+      *end = s;
+   return( c);
 }
 
 #endif

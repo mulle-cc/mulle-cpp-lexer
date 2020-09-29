@@ -26,6 +26,14 @@ static inline struct lexer_range
 }
 
 
+// useful for testing
+static inline struct lexer_range
+   lexer_range_make_cstring( char *s)
+{
+   return( (struct lexer_range) { .start = (mulle_utf8_t *) s, .end = (mulle_utf8_t *) &s[ strlen( s)] });
+}
+
+
 
 static inline size_t   lexer_range_get_length( struct lexer_range *range)
 {
@@ -33,18 +41,23 @@ static inline size_t   lexer_range_get_length( struct lexer_range *range)
 }
 
 
-static inline void   lexer_range_get_bytes( struct lexer_range *range,
-                                            mulle_utf8_t *dst)
+static inline size_t   lexer_range_get_bytes( struct lexer_range *range,
+                                              mulle_utf8_t *dst,
+                                              size_t max)
 {
    ptrdiff_t   length;
 
    length = range->end - range->start;
+   if( length > max)
+      length = max;
    memcpy( dst, range->start, (size_t) length);
+   return( length);
 }
 
 
 #pragma mark - range array
 
+// this is a growable array
 struct lexer_rangearray
 {
    struct mulle_structarray   _array;
@@ -62,6 +75,11 @@ static inline void   _lexer_rangearray_init( struct lexer_rangearray *array,
                             alignof( struct lexer_range),
                             capacity,
                             allocator);
+}
+
+static inline struct mulle_allocator   *_lexer_rangearray_get_allocator( struct lexer_rangearray *array)
+{
+   return( _mulle_structarray_get_allocator( &array->_array));
 }
 
 
@@ -83,6 +101,14 @@ static inline unsigned int
    _lexer_rangearray_get_count( struct lexer_rangearray *array)
 {
    return( (unsigned int) (_mulle_structarray_get_usedsize( &array->_array) / sizeof( struct lexer_range)));
+}
+
+static inline unsigned int
+   lexer_rangearray_get_count( struct lexer_rangearray *array)
+{
+   if( ! array)
+      return( 0);
+   return( _lexer_rangearray_get_count( array));
 }
 
 
@@ -164,39 +190,28 @@ static inline uintptr_t
 }
 
 
-static inline void
-   _lexer_rangearray_get_bytes( struct lexer_rangearray *array, mulle_utf8_t *dst)
+static inline size_t
+   _lexer_rangearray_get_bytes( struct lexer_rangearray *array,
+                                mulle_utf8_t *dst,
+                                size_t max)
 {
    struct lexer_range                   *p;
    struct mulle_structarrayenumerator   rover;
+   size_t                               n;
+   size_t                               total;
 
+   total = 0;
    rover = mulle_structarray_enumerate( &array->_array);
    while( _mulle_structarrayenumerator_next( &rover, (void **) &p))
    {
-      lexer_range_get_bytes( p, dst);
-      dst = &dst[ lexer_range_get_length( p)];
+      n      = lexer_range_get_bytes( p, dst, max);
+      dst    = &dst[ n];
+      total += n;
    }
+   return( total);
 }
 
 
-static inline int
-   _lexer_rangearray_get_byte( struct lexer_rangearray *array, unsigned int i)
-{
-   struct lexer_range                   *p;
-   struct mulle_structarrayenumerator   rover;
-
-   rover = mulle_structarray_enumerate( &array->_array);
-   while( _mulle_structarrayenumerator_next( &rover, (void **) &p))
-   {
-      if( &p->start[ i] >= p->end)
-      {
-         i -= p->end - p->start;
-         continue;
-      }
-      return( p->start[ i]);
-   }
-   abort();
-}
 
 #pragma mark - rangearray enumerator
 
@@ -216,12 +231,11 @@ static inline struct lexer_rangearrayenumerator
 }
 
 
-static inline struct lexer_range *
-   _lexer_rangearrayenumerator_next( struct lexer_rangearrayenumerator *rover)
+static inline int
+   _lexer_rangearrayenumerator_next( struct lexer_rangearrayenumerator *rover,
+                                     struct lexer_range **range)
 {
-   struct lexer_range   *range;
-
-   return( _mulle_structarrayenumerator_next( &rover->r, (void **) &range) ? range : NULL);
+   return( _mulle_structarrayenumerator_next( &rover->r, (void **) range));
 }
 
 
@@ -229,6 +243,28 @@ static inline void
    lexer_rangearrayenumerator_done( struct lexer_rangearrayenumerator *rover)
 {
    mulle_structarrayenumerator_done( &rover->r);
+}
+
+
+#pragma mark - rangearray enumerator use
+
+static inline int
+   _lexer_rangearray_get_byte( struct lexer_rangearray *array, unsigned int i)
+{
+   struct lexer_range                  *p;
+   struct lexer_rangearrayenumerator   rover;
+
+   rover = lexer_rangearray_enumerate( array);
+   while( _lexer_rangearrayenumerator_next( &rover, &p))
+   {
+      if( &p->start[ i] < p->end)
+      {
+         lexer_rangearrayenumerator_done( &rover);
+         return( p->start[ i]);
+      }
+      i -= p->end - p->start;
+   }
+   abort();
 }
 
 #endif

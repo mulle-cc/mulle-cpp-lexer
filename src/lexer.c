@@ -113,8 +113,8 @@ slow:
          {
          case '\r' :
          case '\n' :
-            lexer_cr_lf_slow( l, c);
-            return( unknown);
+            --l->s_curr;
+            return( whitespace);
          }
       }
 
@@ -210,6 +210,68 @@ slow:
 }
 
 
+// untested!!
+static enum lexer_state   grab_ignored( struct lexer *l)
+{
+   uint8_t        *sentinel;
+   uint8_t        c;
+   uintptr_t      r;
+   unsigned int   i;
+   uint8_t        *preceeding;
+
+   sentinel = l->s_curr;
+   for(;;)
+   {
+slow:
+      sentinel = mulle_uintptr_next_aligned_pointer( sentinel);
+      if( sentinel > l->file_end)
+         sentinel = l->file_end;
+      while( l->s_curr < sentinel)
+      {
+         c = *l->s_curr++;
+         switch( c)
+         {
+         case '#'  :
+            preceeding = &l->s_curr[ -2];
+            if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
+            {
+               /* special line for cpp */
+               l->token.opcode = cpp;
+               return( ignored);  // cpp will have to reset this
+            }
+
+         case '\r' :
+         case '\n' :
+            lexer_cr_lf_slow( l, c);
+         }
+      }
+
+      if( l->s_curr == l->file_end)
+         return( eof);
+
+      lexer_go_fast( l, l->s_curr);
+
+      i = 0;
+      for( ; l->f_curr < l->f_sentinel; l->f_curr++)
+      {
+         r = _mulle_uintptr_contains_uint8_eq( *l->f_curr, '#');
+         if( r)
+         {
+            i = mulle_uintptr_firstnozeroindex_shift( r);
+            break;
+         }
+      }
+
+      // parse left over stuff
+      l->s_curr  = &((uint8_t *) l->f_curr)[ i];
+      sentinel   = l->s_curr + 1;
+   }
+}
+
+
+// todo: a fast string grabber ?
+
+
 #pragma mark - slow grabbers
 
 #if 0 // keep around to guage slow/fast difference
@@ -248,10 +310,11 @@ static enum lexer_state   grab_multiline_comment_slow( struct lexer *l)
 
 static enum lexer_state   grab_characters_slow( struct lexer *l)
 {
-   int   c;
-   int   d;
+   int                                c;
+   int                                d;
+   enum mulle_escape_character_type   escape_type;
 
-   assert( l->token.state == characters);
+   assert( l->token.opcode == characters);
    assert( l->s_curr[ 0] == '\'');
    l->s_curr += 1;
 
@@ -262,12 +325,13 @@ static enum lexer_state   grab_characters_slow( struct lexer *l)
       {
       case '\r' :
       case '\n' :
-         lexer_cr_lf_slow( l, c);
+         --l->s_curr;
          goto unexpected_nl;
 
       case '\\' :
-         d = lexer_peek_slow( l);
-         if( mulle_get_escape_character_type( d) != escape_invalid)
+         d           = lexer_peek_slow( l);
+         escape_type = mulle_get_escape_character_type( d);
+         if( escape_type != escape_invalid)
          {
             // skip escaped char
             ++l->s_curr;
@@ -310,7 +374,7 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
    int   c;
    int   d;
 
-   assert( l->token.state == string);
+   assert( l->token.opcode == string);
    assert( l->s_curr[ 0] == '"');
    l->s_curr += 1;
 
@@ -321,7 +385,7 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
       {
       case '\r' :
       case '\n' :
-         lexer_cr_lf_slow( l, c);
+         --l->s_curr;
          goto unexpected_nl;
 
       case '\\' :
@@ -374,6 +438,11 @@ unexpected_nl:
    or if you specify the -$ option
 */
 
+#ifdef E
+# undef E
+#endif
+#define E   -2
+
 #ifdef W
 # undef W
 #endif
@@ -406,7 +475,7 @@ unexpected_nl:
 
 static char   characterclasses[ 256] =
 {// 0  1  2  3  4  5  6  7    8  9  A  B  C  D  E  F
-    0, 0, 0, 0, 0, 0, 0, 0,   0, W, W, W, W, W, 0, 0, // 00  \t \n \v \f \r
+    0, 0, 0, 0, 0, 0, 0, 0,   0, W, E, W, W, E, 0, 0, // 00  \t \n \v \f \r
     0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 10
     W, 0, 0, 0, S, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 20 ' ' '$'
     N, N, N, N, N, N, N, N,   N, N, 0, 0, 0, 0, 0, 0, // 30 0-9
@@ -477,7 +546,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    int   cclass;
 
    assert( is_identifier_starter_characterclass( l->s_curr[ 0]));
-   assert( l->token.state == identifier);
+   assert( l->token.opcode == identifier);
 
    l->hash = _mulle_fnv1a_init();
    while( l->s_curr < l->file_end)
@@ -495,7 +564,12 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
       if( is_terminator_characterclass( cclass))
       {
          --l->s_curr;
-         return( cclass == W ? whitespace : unknown);
+         switch( cclass)
+         {
+         case 'W' : return( whitespace);
+         case 'E' : return( newline);
+         default  : return( unknown);
+         }
       }
 
       assert( cclass == C);
@@ -527,9 +601,9 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
    lexer_opcode_t   opcode;
 
    assert( l->s_curr[ 0] == '.' || (l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9'));
-   assert( l->token.state == number);
+   assert( l->token.opcode == number);
    if( l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9')
-      l->token.state = integer;
+      l->token.opcode = integer;
 
    while( l->s_curr < l->file_end)
    {
@@ -540,10 +614,13 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
       case '\v' :
       case '\f' :
       case '\t' :
+         --l->s_curr;
+         return( whitespace);
+
       case '\r' :
       case '\n' :
          --l->s_curr;
-         return( whitespace);  // shouldn't that be whitespace ???
+         return( newline);
 
       case 'e' :
       case 'E' :
@@ -552,12 +629,12 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
          d = lexer_peek_slow( l);
          if( d == '-' || d == '+')
             ++l->s_curr;
-         l->token.state = number;
+         l->token.opcode = number;
          break;
 
       case '.' :
       case '_' :  // ????
-         l->token.state = number;
+         l->token.opcode = number;
          break;
 
       case '\\' :
@@ -581,7 +658,7 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
       default :
          if( is_letter_character( c))
          {
-            l->token.state = number;
+            l->token.opcode = number;
             break;
          }
 
@@ -589,6 +666,34 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
          opcode = lexer_opcode_for_character( c);
          return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
       }
+   }
+   return( eof);
+}
+
+
+// can grab multiple consecutive newlines
+static enum lexer_state   grab_newline_slow( struct lexer *l)
+{
+   int   c;
+   int   opcode;
+
+   while( l->s_curr < l->file_end)
+   {
+      c = *l->s_curr++;
+      switch( c)
+      {
+      case '\r' :
+         if( lexer_peek_slow( l) == '\n')
+            ++l->s_curr;
+
+      case '\n' :
+         l->line++;
+         continue;
+      }
+
+      --l->s_curr;
+      opcode = lexer_opcode_for_character( c);
+      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
    }
    return( eof);
 }
@@ -604,12 +709,8 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
       c = *l->s_curr++;
       switch( c)
       {
-      case '\r' :
-      case '\n' :
-         lexer_cr_lf_slow( l, c);
-         continue;
-
       case ' '  :
+      case '\f' :
       case '\t' :
       case '\v' :
          continue;
@@ -622,6 +723,40 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
       --l->s_curr;
       opcode = lexer_opcode_for_character( c);
       return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
+   }
+   return( eof);
+}
+
+
+static enum lexer_state   grab_ignored_slow( struct lexer *l)
+{
+   int        c;
+   int        opcode;
+   uint8_t    *preceeding;
+
+   while( l->s_curr < l->file_end)
+   {
+      c = *l->s_curr++;
+      switch( c)
+      {
+      case '\r' :
+      case '\n' :
+         lexer_cr_lf_slow( l, c);
+         continue;
+
+      case '#'  :
+         preceeding = &l->s_curr[ -2];
+         if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
+         {
+            /* special line for cpp */
+            l->token.opcode = cpp;
+            return( ignored);  // cpp will have to reset this
+         }
+         break;
+//      case '\\' :
+//         if( parse_continuation_slow( l) == did_parse_continuation)
+//            continue;
+      }
    }
    return( eof);
 }
@@ -670,13 +805,14 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       if( lexer_opcode_is_state( opcode))
       {
          // the states possible are
+         //    newline
          //    whitespace
          //    identifier
          //    string
          //    characters
          //    number
-         l->token.state = (enum lexer_state) opcode;
-         return( (*l->functions[ l->token.state])( l));
+         l->token.opcode = (enum lexer_state) opcode;
+         return( (*l->functions[ l->token.opcode])( l));
       }
       l->s_curr++;
 
@@ -715,9 +851,9 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       case lexer_dot  :
          if( d >= '0' && d <= '9')
          {
-            l->token.state = (enum lexer_state) number;
+            l->token.opcode = (enum lexer_state) number;
             --l->s_curr;
-            return( (*l->functions[ l->token.state])( l));
+            return( (*l->functions[ l->token.opcode])( l));
          }
          break;
 
@@ -732,15 +868,15 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          if( d == '/')
          {
             --l->s_curr;
-            l->token.state = (enum lexer_state) eol_comment;
-            return( (*l->functions[ l->token.state])( l));
+            l->token.opcode = (enum lexer_state) eol_comment;
+            return( (*l->functions[ l->token.opcode])( l));
          }
 
          if( d == '*')
          {
             --l->s_curr;
-            l->token.state = (enum lexer_state) multiline_comment;
-            return( (*l->functions[ l->token.state])( l));
+            l->token.opcode = (enum lexer_state) multiline_comment;
+            return( (*l->functions[ l->token.opcode])( l));
          }
          break;
 
@@ -924,17 +1060,17 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
    }
 
-   reached_eof( l);
+   return( reached_eof( l));
 }
 
 
 
 struct lexer_token   *_lexer_next( struct lexer *l)
 {
-   l->token.state = l->next_state;
+   l->token.opcode = l->next_state;
    _lexer_token_start( &l->token, l->s_curr, l->line);
-   assert( l->token.state >= unknown && l->token.state <= fatal);
-   l->next_state = (*l->functions[ l->token.state])( l);
+   assert( l->token.opcode >= unknown && l->token.opcode <= fatal);
+   l->next_state = (*l->functions[ l->token.opcode])( l);
    _lexer_token_end( &l->token, l->s_curr);
    return( &l->token);
 }
@@ -990,10 +1126,10 @@ int   lexer_loop( struct lexer *l)
 
    for(;;)
    {
-      l->token.state = l->next_state;
+      l->token.opcode = l->next_state;
       _lexer_token_start( &l->token, l->s_curr, l->line);
-      assert( l->token.state >= unknown && l->token.state <= fatal);
-      l->next_state = (*l->functions[ l->token.state])( l);
+      assert( l->token.opcode >= unknown && l->token.opcode <= fatal);
+      l->next_state = (*l->functions[ l->token.opcode])( l);
       _lexer_token_end( &l->token, l->s_curr);
       _lexer_perform_callback( l);
    }
@@ -1029,11 +1165,13 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    l->functions[ unknown]           = grab_unknown;
    l->functions[ multiline_comment] = grab_multiline_comment;
    l->functions[ eol_comment]       = grab_eol_comment;
+   l->functions[ ignored]           = grab_ignored_slow;
    l->functions[ identifier]        = grab_identifier_slow;
    l->functions[ characters]        = grab_characters_slow;
    l->functions[ string]            = grab_string_slow;
    l->functions[ number]            = grab_number_slow;
    l->functions[ whitespace]        = grab_whitespace_slow;
+   l->functions[ newline]           = grab_newline_slow;
    l->functions[ cpp]               = grab_unknown;
    l->functions[ eof]               = reached_eof;
    l->functions[ fatal]             = reached_fatal;
