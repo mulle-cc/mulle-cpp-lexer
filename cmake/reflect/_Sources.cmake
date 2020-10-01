@@ -9,6 +9,7 @@ set( SOURCES
 src/lexer.c
 src/lexer-file.c
 src/lexer-filecomposer.c
+src/lexer-token.c
 src/lexer-types.c
 src/mulle-lexer.c
 src/mulle-lexer-shlib.c

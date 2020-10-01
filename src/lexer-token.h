@@ -44,6 +44,11 @@ static inline lexer_opcode_t   _lexer_token_get_opcode( struct lexer_token *t)
    return( t->opcode);
 }
 
+static inline lexer_opcode_t   _lexer_get_line( struct lexer_token *t)
+{
+   return( t->line);
+}
+
 
 static inline lexer_opcode_t   lexer_token_get_opcode( struct lexer_token *t)
 {
@@ -212,5 +217,10 @@ static inline void  _lexer_token_copy( struct lexer_token *dst,
       _lexer_rangearray_add( &dst->ranges, *range);
    lexer_rangearrayenumerator_done( &rover);
 }
+
+
+size_t   lexer_token_c_string_description( struct lexer_token *t,
+                                           char *buf,
+                                           size_t length);
 
 #endif

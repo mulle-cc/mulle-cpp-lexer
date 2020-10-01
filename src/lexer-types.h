@@ -21,7 +21,6 @@ enum lexer_state
    newline,           // newline is interesting for cpp,so its a separte token
    eol_comment,       // does not contain terminating newline
    multiline_comment, // basically also whitespace for the sake of parsing
-   ignored,           // ignored text until next 'cpp' (use for #if)
    eof,               // like a zero sized whitespace ?
 
    // "typed" tokens
@@ -33,6 +32,7 @@ enum lexer_state
 
    // '#'
    cpp,              // Means a '#' identified as being on a line start
+   ignored,           // ignored text until next 'cpp' (use for #if)
 
    fatal             // a (obsolete ?) state
 };

@@ -108,7 +108,6 @@ char  *lexer_state_c_string_description( enum lexer_state state)
    case newline                      : return( "NEWLINE");
    case multiline_comment            : return( "C_COMMENT");
    case eol_comment                  : return( "CPP_COMMENT");
-   case ignored                      : return( "IGNORED");
    case eof                          : return( "EOF");
 
    case identifier                   : return( "IDENTIFIER");
@@ -118,6 +117,7 @@ char  *lexer_state_c_string_description( enum lexer_state state)
    case integer                      : return( "INTEGER");
 
    case cpp                          : return( "PREPROCESS");
+   case ignored                      : return( "IGNORED");
    case fatal                        : return( "FATAL");
    }
    return( 0);

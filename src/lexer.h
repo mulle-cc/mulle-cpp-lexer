@@ -71,6 +71,8 @@ struct lexer
    jmp_buf                env;
    uint32_t               longjmp_on_eof;
    void                   *userinfo;
+
+   int                    debug; // only queried, if defined( DEBUG)
 };
 
 
@@ -104,6 +106,18 @@ static inline struct lexer_token   *lexer_next_token( struct lexer *l)
 }
 
 
+static inline void   _lexer_ignore_until_cpp( struct lexer *l)
+{
+   l->next_state = ignored;
+}
+
+
+static inline void   _lexer_unignore_until_cpp( struct lexer *l)
+{
+   l->next_state = unknown;
+}
+
+
 static inline int   _lexer_is_logical_line_end( struct lexer *l)
 {
    return( lexer_opcode_is_newline( l->token.opcode) ||
@@ -122,6 +136,36 @@ static inline int   _lexer_is_identifier( struct lexer *l)
 {
    return( lexer_opcode_is_identifier( l->token.opcode));
 }
+
+
+static inline lexer_opcode_t   _lexer_get_opcode( struct lexer *l)
+{
+   return( _lexer_token_get_opcode( &l->token));
+}
+
+// this is the token start line
+static inline uintptr_t   _lexer_get_start_line( struct lexer *l)
+{
+   return( _lexer_token_get_line( &l->token));
+}
+
+static inline uintptr_t   _lexer_get_end_line( struct lexer *l)
+{
+   return( l->line);
+}
+
+
+static inline int   _lexer_is_debug( struct lexer *l)
+{
+   return( l->debug);
+}
+
+
+static inline void   _lexer_set_debug( struct lexer *l, int flag)
+{
+   l->debug = flag;
+}
+
 
 //
 // 0: don't jump

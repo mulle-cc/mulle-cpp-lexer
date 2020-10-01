@@ -748,9 +748,8 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
          preceeding = &l->s_curr[ -2];
          if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
          {
-            /* special line for cpp */
-            l->token.opcode = cpp;
-            return( ignored);  // cpp will have to reset this
+            l->s_curr--;
+            return( cpp);  // cpp will have to reset this
          }
          break;
 //      case '\\' :
@@ -1072,6 +1071,15 @@ struct lexer_token   *_lexer_next( struct lexer *l)
    assert( l->token.opcode >= unknown && l->token.opcode <= fatal);
    l->next_state = (*l->functions[ l->token.opcode])( l);
    _lexer_token_end( &l->token, l->s_curr);
+#ifdef DEBUG
+   if( l->debug)
+   {
+      auto char  buf[ 1024];
+      size_t     len;
+      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
+      fprintf( stderr, "token: %.*s\n", (int) len, buf);
+   }
+#endif
    return( &l->token);
 }
 
