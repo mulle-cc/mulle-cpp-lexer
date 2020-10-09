@@ -30,7 +30,10 @@ static inline struct lexer_range
 static inline struct lexer_range
    lexer_range_make_cstring( char *s)
 {
-   return( (struct lexer_range) { .start = (mulle_utf8_t *) s, .end = (mulle_utf8_t *) &s[ strlen( s)] });
+   return( (struct lexer_range) {
+                                  .start = (mulle_utf8_t *) s,
+                                  .end   = (mulle_utf8_t *) &s[ strlen( s)]
+                                });
 }
 
 
@@ -265,6 +268,19 @@ static inline int
       i -= p->end - p->start;
    }
    abort();
+}
+
+
+static inline void  _lexer_rangearray_add_rangearray( struct lexer_rangearray *dst,
+                                                      struct lexer_rangearray *src)
+{
+   struct lexer_rangearrayenumerator   rover;
+   struct lexer_range                  *range;
+
+   rover = lexer_rangearray_enumerate( src);
+   while( _lexer_rangearrayenumerator_next( &rover, &range))
+      _lexer_rangearray_add( dst, *range);
+   lexer_rangearrayenumerator_done( &rover);
 }
 
 #endif

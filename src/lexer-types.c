@@ -117,6 +117,7 @@ char  *lexer_state_c_string_description( enum lexer_state state)
    case integer                      : return( "INTEGER");
 
    case cpp                          : return( "PREPROCESS");
+   case pragma                       : return( "PRAGMA");
    case ignored                      : return( "IGNORED");
    case fatal                        : return( "FATAL");
    }
@@ -184,7 +185,7 @@ char  *lexer_operator_c_string_description( enum lexer_operator op)
    case lexer_slash_eq             : return( "/=");
    case lexer_star_eq              : return( "*=");
    }
-   return( 0);
+   return( "???");
 }
 
 
@@ -400,87 +401,32 @@ size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, si
 {
    char   *s;
    int    value;
+   char   *info;
 
    if( lexer_opcode_is_state( opcode))
+   {
       s = lexer_state_c_string_description( (enum lexer_state) opcode);
+      info = "";
+   }
    else
       if( lexer_opcode_is_error( opcode))
+      {
          s = lexer_error_c_string_description( (enum lexer_error) opcode);
+         info = "ERROR ";
+      }
       else
          if( lexer_opcode_is_operator( opcode))
-            s = lexer_operator_c_string_description( (enum lexer_operator) opcode);
+         {
+            s    = lexer_operator_c_string_description( (enum lexer_operator) opcode);
+            info = "OPERATOR ";
+         }
          else
          {
             value = lexer_opcode_get_value( opcode);
             if( lexer_is_unprintable_character( opcode) || lexer_is_nonascii_character( opcode))
-               return( snprintf( buf, length, "%0x", value));
+               return( snprintf( buf, length, "UTF8 %0x", value));
             else
-               return( snprintf( buf, length, "'%c'", value));
+               return( snprintf( buf, length, "ASCII '%c'", value));
          }
-   return( snprintf( buf, length, "%s", s));
+   return( snprintf( buf, length, "%s%s", info, s));
 }
-
-
-/*
-lexer_opcode_t   lexer_extended_opcode_for_index( int opcode)
-{
-   switch( opcode)
-   {
-   case  0 : return( lexer_ampersand_ampersand);
-   case  1 : return( lexer_ampersand_eq);
-   case  2 : return( lexer_bar_bar);
-   case  3 : return( lexer_bar_eq);
-   case  4 : return( lexer_circonflex_eq);
-   case  5 : return( lexer_eq_eq);
-   case  6 : return( lexer_gt_eq);
-   case  7 : return( lexer_gt_gt);
-   case  8 : return( lexer_gt_gt_eq);
-   case  9 : return( lexer_hash_hash);
-   case 10 : return( lexer_lt_eq);
-   case 11 : return( lexer_lt_lt);
-   case 12 : return( lexer_lt_lt_eq);
-   case 13 : return( lexer_minus_eq);
-   case 14 : return( lexer_minus_gt);
-   case 15 : return( lexer_minus_minus);
-   case 16 : return( lexer_exclamation_eq);
-   case 17 : return( lexer_percent_eq);
-   case 18 : return( lexer_plus_eq);
-   case 19 : return( lexer_plus_plus);
-   case 20 : return( lexer_slash_eq);
-   case 21 : return( lexer_star_eq);
-   }
-   return( -1);
-}
-
-
-
-int   lexer_extended_index_of_opcode( lexer_opcode_t  opcode)
-{
-   switch( opcode)
-   {
-   case lexer_ampersand_ampersand : return( 0);
-   case lexer_ampersand_eq        : return( 1);
-   case lexer_bar_bar             : return( 2);
-   case lexer_bar_eq              : return( 3);
-   case lexer_circonflex_eq       : return( 4);
-   case lexer_eq_eq               : return( 5);
-   case lexer_gt_eq               : return( 6);
-   case lexer_gt_gt               : return( 7);
-   case lexer_gt_gt_eq            : return( 8);
-   case lexer_hash_hash           : return( 9);
-   case lexer_lt_eq               : return( 10);
-   case lexer_lt_lt               : return( 11);
-   case lexer_lt_lt_eq            : return( 12);
-   case lexer_minus_eq            : return( 13);
-   case lexer_minus_gt            : return( 14);
-   case lexer_minus_minus         : return( 15);
-   case lexer_exclamation_eq      : return( 16);
-   case lexer_percent_eq          : return( 17);
-   case lexer_plus_eq             : return( 18);
-   case lexer_plus_plus           : return( 19);
-   case lexer_slash_eq            : return( 20);
-   case lexer_star_eq             : return( 21);
-   }
-   return( -1);
-}
-*/

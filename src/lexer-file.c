@@ -380,9 +380,9 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    void                       *tokens_start;
    void                       *tokens_end;
    void                       *ranges_start;
-   void                       *ranges_end;
+   //void                       *ranges_end;
    void                       *hashes_start;
-   void                       *hashes_end;
+   //void                       *hashes_end;
    int                        opcode;
    long long                  line;
    long long                  n_ranges;
@@ -401,9 +401,9 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    tokens_start = _lexer_file_get_tokens_start( f);
    tokens_end   = _lexer_file_get_tokens_end( f);
    ranges_start = _lexer_file_get_ranges_start( f);
-   ranges_end   = _lexer_file_get_ranges_end( f);
+   //ranges_end   = _lexer_file_get_ranges_end( f);
    hashes_start = _lexer_file_get_hashes_start( f);
-   hashes_end   = _lexer_file_get_hashes_end( f);
+   //hashes_end   = _lexer_file_get_hashes_end( f);
 
    i = 0;
    while( (char *) tokens_start < (char *) tokens_end)

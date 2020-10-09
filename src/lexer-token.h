@@ -55,6 +55,11 @@ static inline lexer_opcode_t   lexer_token_get_opcode( struct lexer_token *t)
    return( t ? t->opcode : eof);
 }
 
+static inline int   _lexer_token_is_space_or_eof( struct lexer_token *t)
+{
+   return( lexer_opcode_is_space_or_eof( t->opcode));
+}
+
 
 static inline int   _lexer_token_is_space( struct lexer_token *t)
 {

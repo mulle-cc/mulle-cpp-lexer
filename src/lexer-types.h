@@ -32,7 +32,8 @@ enum lexer_state
 
    // '#'
    cpp,              // Means a '#' identified as being on a line start
-   ignored,           // ignored text until next 'cpp' (use for #if)
+   ignored,          // ignored text until next 'cpp' (use for #if)
+   pragma,           // not used by the lexer, really more a "user token"
 
    fatal             // a (obsolete ?) state
 };
@@ -107,18 +108,19 @@ enum lexer_operator_associativity
 
 enum lexer_opcode_kind
 {
-   lexer_state                = 0x00,  // state or error
-   lexer_normal               = 0x01,  // '('
-   lexer_unprintable          = 0x02,  // ascii < 20 w/o whitespace a >= 127
-   lexer_nonascii             = 0x04,  // > 128
-   lexer_unary_operator       = 0x08,  // ! ~ etc
-   lexer_binary_operator      = 0x10,  // % && etc
-   lexer_ternary_operator     = 0x20,  // ?:
-   lexer_multicharacter_start = 0x40,  // + -> ++ +=
-   lexer_multicharacter       = 0x80,  // ++ +=
+   lexer_state                = 0x00,   // state or error
+   lexer_normal               = 0x01,   // '('
+   lexer_unprintable          = 0x02,   // ascii < 20 w/o whitespace a >= 127
+   lexer_nonascii             = 0x04,   // > 128
+   lexer_unary_operator       = 0x08,   // ! ~ etc
+   lexer_binary_operator      = 0x10,   // % && etc
+   lexer_ternary_operator     = 0x20,   // ?:
+   lexer_multicharacter_start = 0x40,   // + -> ++ +=
+   lexer_multicharacter       = 0x80,   // ++ +=
+   lexer_integer_operator     = 0x100,  // like '+' and '<<' but not '*=' or '&'
 
-   lexer_assignment           = 0x100 + 0x10, // assignment + binary operator is implicit
-   lexer_comparison           = 0x200 + 0x10  // comparison + binary operator is implicit
+   lexer_assignment           = 0x200 + 0x10, // assignment + binary operator is implicit
+   lexer_comparison           = 0x400 + 0x10  // comparison + binary operator is implicit
 };
 
 
@@ -198,52 +200,114 @@ enum lexer_normal
 // Opertator charset: &|^:,.=>#<-!%+?/*~
 enum lexer_operator
 {
-   lexer_ampersand    = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_multicharacter_start|lexer_unary_operator|lexer_binary_operator, '&'),
-   lexer_bar          = LEXER_STDC_OPERATOR_OPCODE( 10, lexer_left,  lexer_multicharacter_start|lexer_binary_operator, '|'),
-   lexer_circonflex   = LEXER_STDC_OPERATOR_OPCODE(  9, lexer_left,  lexer_multicharacter_start|lexer_binary_operator, '^'),
-   lexer_colon        = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_right, lexer_ternary_operator, ':'),
-   lexer_comma        = LEXER_STDC_OPERATOR_OPCODE( 15, lexer_right, lexer_binary_operator, ','),
+   lexer_ampersand    = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_unary_operator |
+                                                                     lexer_binary_operator, '&'),
+   lexer_bar          = LEXER_STDC_OPERATOR_OPCODE( 10, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_binary_operator, '|'),
+   lexer_circonflex   = LEXER_STDC_OPERATOR_OPCODE(  9, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_binary_operator, '^'),
+   lexer_colon        = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_right, lexer_ternary_operator |
+                                                                     lexer_integer_operator, ':'),
+   lexer_comma        = LEXER_STDC_OPERATOR_OPCODE( 15, lexer_right, lexer_binary_operator |
+                                                                     lexer_integer_operator, ','),
    // '.' can start .012e+12, so multichar
-   lexer_dot          = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter_start|lexer_binary_operator, '.'),  // assignment
-   lexer_eq           = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter_start|lexer_assignment, '='),  // assignment
-   lexer_exclamation  = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_multicharacter_start|lexer_unary_operator, '!'),
-   lexer_gt           = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter_start|lexer_comparison, '>'),  // comparison
-   lexer_hash         = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_right, lexer_multicharacter_start|lexer_binary_operator, '#'),
-   lexer_lt           = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter_start|lexer_comparison, '<'),  // comparison
-   lexer_minus        = LEXER_STDC_OPERATOR_OPCODE(  4, lexer_left,  lexer_multicharacter_start|lexer_unary_operator|lexer_binary_operator, '-'),
-   lexer_percent      = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start|lexer_binary_operator, '%'),
-   lexer_plus         = LEXER_STDC_OPERATOR_OPCODE(  4, lexer_left,  lexer_unary_operator|lexer_binary_operator, '+'),
-   lexer_questionmark = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_right, lexer_ternary_operator, '?'),
+   lexer_dot          = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_binary_operator, '.'),  // assignment
+   lexer_eq           = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_assignment, '='),  // assignment
+   lexer_exclamation  = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_unary_operator, '!'),
+   lexer_gt           = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_comparison, '>'),  // comparison
+   lexer_hash         = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_right, lexer_multicharacter_start |
+                                                                     lexer_binary_operator, '#'),
+   lexer_lt           = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_comparison, '<'),  // comparison
+   lexer_minus        = LEXER_STDC_OPERATOR_OPCODE(  4, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_unary_operator |
+                                                                     lexer_binary_operator, '-'),
+   lexer_percent      = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_binary_operator, '%'),
+   lexer_plus         = LEXER_STDC_OPERATOR_OPCODE(  4, lexer_left,  lexer_unary_operator |
+                                                                     lexer_integer_operator |
+                                                                     lexer_binary_operator, '+'),
+   lexer_questionmark = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_left, lexer_ternary_operator |
+                                                                     lexer_integer_operator , '?'),
    // '/' can start /* and //
-   lexer_slash        = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start|lexer_binary_operator, '/'),
-   lexer_star         = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start|lexer_unary_operator|lexer_binary_operator, '*'),
-   lexer_tilde        = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_unary_operator, '~'),
+   lexer_slash        = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_binary_operator, '/'),
+   lexer_star         = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start |
+                                                                     lexer_integer_operator |
+                                                                     lexer_unary_operator |
+                                                                     lexer_binary_operator, '*'),
+   lexer_tilde        = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_right, lexer_unary_operator |
+                                                                     lexer_integer_operator, '~'),
 
 
    // the 'a' - 'z' value is random, it doesn't mean anything, it would only
    // clash with an actual 'a'
-   lexer_ampersand_ampersand = LEXER_STDC_OPERATOR_OPCODE( 11, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'a'),
-   lexer_ampersand_eq        = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'b'),  // assignment
-   lexer_bar_bar             = LEXER_STDC_OPERATOR_OPCODE( 12, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'c'),
-   lexer_bar_eq              = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'd'),  // assignment
-   lexer_circonflex_eq       = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'e'),  // assignment
-   lexer_eq_eq               = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter|lexer_comparison,      'f'),  // comparison
-   lexer_exclamation_eq      = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter|lexer_comparison,      'q'),  // comparison
-   lexer_gt_eq               = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter|lexer_comparison,      'g'),  // comparison
-   lexer_gt_gt               = LEXER_STDC_OPERATOR_OPCODE(  5, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'h'),
-   lexer_gt_gt_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'i'),  // assignment
-   lexer_hash_hash           = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'j'),
-   lexer_lt_eq               = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter|lexer_comparison,      'k'),  // comparison
-   lexer_lt_lt               = LEXER_STDC_OPERATOR_OPCODE(  5, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'l'),
-   lexer_lt_lt_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'm'),  // assignment
-   lexer_minus_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'n'),  // assignment
-   lexer_minus_gt            = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter|lexer_binary_operator, 'o'),
-   lexer_minus_minus         = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter|lexer_unary_operator,  'p'),
-   lexer_percent_eq          = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'r'),  // assignment
-   lexer_plus_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      't'),  // assignment
-   lexer_plus_plus           = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter|lexer_unary_operator,  'u'),
-   lexer_slash_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'v'),  // assignment
-   lexer_star_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter|lexer_assignment,      'w')   // assignment
+   lexer_ampersand_ampersand = LEXER_STDC_OPERATOR_OPCODE( 11, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_binary_operator, 'a'),
+   lexer_ampersand_eq        = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'b'),  // assignment
+   lexer_bar_bar             = LEXER_STDC_OPERATOR_OPCODE( 12, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_binary_operator, 'c'),
+   lexer_bar_eq              = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'd'),  // assignment
+   lexer_circonflex_eq       = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'e'),  // assignment
+   lexer_eq_eq               = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter |
+                                                                            lexer_comparison,      'f'),  // comparison
+   lexer_exclamation_eq      = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_comparison,      'q'),  // comparison
+   lexer_gt_eq               = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_comparison,      'g'),  // comparison
+   lexer_gt_gt               = LEXER_STDC_OPERATOR_OPCODE(  5, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_binary_operator, 'h'),
+   lexer_gt_gt_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'i'),  // assignment
+   lexer_hash_hash           = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter |
+                                                                            lexer_binary_operator, 'j'),
+   lexer_lt_eq               = LEXER_STDC_OPERATOR_OPCODE(  6, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_comparison,      'k'),  // comparison
+   lexer_lt_lt               = LEXER_STDC_OPERATOR_OPCODE(  5, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
+                                                                            lexer_binary_operator, 'l'),
+   lexer_lt_lt_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'm'),  // assignment
+   lexer_minus_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'n'),  // assignment
+   lexer_minus_gt            = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter |
+                                                                            lexer_binary_operator, 'o'),
+   lexer_minus_minus         = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter |
+                                                                            lexer_unary_operator,  'p'),
+   lexer_percent_eq          = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'r'),  // assignment
+   lexer_plus_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      't'),  // assignment
+   lexer_plus_plus           = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter |
+                                                                            lexer_unary_operator,  'u'),
+   lexer_slash_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'v'),  // assignment
+   lexer_star_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
+                                                                            lexer_assignment,      'w')   // assignment
 };
 
 
@@ -329,6 +393,11 @@ static inline int   lexer_opcode_is_identifier( lexer_opcode_t  opcode)
    return( opcode == identifier);
 }
 
+static inline int   lexer_opcode_is_string( lexer_opcode_t  opcode)
+{
+   return( opcode == string);
+}
+
 static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
 {
    return( opcode == eof);
@@ -336,6 +405,12 @@ static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
 
 
 static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
+{
+   return( opcode >= whitespace && opcode < eof);
+}
+
+
+static inline int   lexer_opcode_is_space_or_eof( lexer_opcode_t  opcode)
 {
    return( opcode >= whitespace && opcode <= eof);
 }
@@ -405,6 +480,18 @@ static inline int   lexer_opcode_is_ternary_operator( lexer_opcode_t  opcode)
    return( (lexer_opcode_get_opcode_kind( opcode) & lexer_ternary_operator) ? 1 : 0);
 }
 
+static inline int   lexer_opcode_is_binary_or_ternary_operator( lexer_opcode_t  opcode)
+{
+   return( (lexer_opcode_get_opcode_kind( opcode) & (lexer_binary_operator|lexer_ternary_operator)) ? 1 : 0);
+}
+
+
+static inline int   lexer_opcode_is_integer_operator( lexer_opcode_t  opcode)
+{
+   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_integer_operator) ? 1 : 0);
+}
+
+
 
 static inline int   lexer_opcode_is_operator( lexer_opcode_t  opcode)
 {
@@ -432,6 +519,7 @@ static lexer_opcode_t   lexer_opcode_for_character( unsigned char c)
 
    return( lexer_ascii_to_opcode[ c]);
 }
+
 
 static lexer_opcode_t   lexer_opcode_make( int precedence,
                                            enum lexer_operator_associativity lr,

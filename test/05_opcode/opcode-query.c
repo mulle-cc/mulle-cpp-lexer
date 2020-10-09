@@ -43,6 +43,8 @@ static void   test( lexer_opcode_t opcode)
       printf( " binary");
    if( lexer_opcode_is_ternary_operator( opcode))
       printf( " ternary");
+   if( lexer_opcode_is_integer_operator( opcode))
+      printf( " integer");
    if( lexer_opcode_is_operator( opcode))
       printf( " operator");
    printf( ");\n");

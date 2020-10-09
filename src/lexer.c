@@ -1054,7 +1054,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       //
       // its a random token single byte token or a single operator
       //
-      l->token.opcode = c;
+      l->token.opcode = opcode;
       opcode = lexer_opcode_for_character( d);
       return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
    }
@@ -1076,6 +1076,7 @@ struct lexer_token   *_lexer_next( struct lexer *l)
    {
       auto char  buf[ 1024];
       size_t     len;
+
       len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
       fprintf( stderr, "token: %.*s\n", (int) len, buf);
    }
@@ -1185,6 +1186,8 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    l->functions[ fatal]             = reached_fatal;
 
    l->longjmp_on_eof                = 0;
+
+   l->debug                         = 0;
 }
 
 

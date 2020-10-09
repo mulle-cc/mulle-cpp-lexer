@@ -42,9 +42,9 @@ struct lexer
    // ranges are not managed by the lexer though.
    //
    struct lexer_token     token;
+   uintptr_t              hash;  // valid if token.opcode is indentifier
 
    uintptr_t              line;
-   uintptr_t              hash;  // valid if token.opcode is indentifier
 
    // the buffer we are fast parsing
    uintptr_t              *f_curr;
@@ -126,9 +126,26 @@ static inline int   _lexer_is_logical_line_end( struct lexer *l)
 }
 
 
+static inline int   _lexer_is_eof( struct lexer *l)
+{
+   return( lexer_opcode_is_eof( l->token.opcode));
+}
+
+
 static inline int   _lexer_is_space( struct lexer *l)
 {
    return( lexer_opcode_is_space( l->token.opcode));
+}
+
+static inline int   _lexer_is_space_or_eof( struct lexer *l)
+{
+   return( lexer_opcode_is_space_or_eof( l->token.opcode));
+}
+
+
+static inline int   _lexer_is_string( struct lexer *l)
+{
+   return( lexer_opcode_is_string( l->token.opcode));
 }
 
 
@@ -183,11 +200,21 @@ static inline int    _lexer_does_longjmp_on_eof( struct lexer *l)
 }
 
 
-
-
 static inline struct lexer_token   *_lexer_get_token( struct lexer *l)
 {
    return( &l->token);
+}
+
+
+static inline struct lexer_rangearray  *_lexer_get_ranges( struct lexer *l)
+{
+   return( &l->token.ranges);
+}
+
+
+static inline uintptr_t    _lexer_get_hash( struct lexer *l)
+{
+   return( l->hash);
 }
 
 
