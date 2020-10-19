@@ -21,6 +21,7 @@ struct lexer_filecomposer
    struct mulle_structarray    ranges;
    struct mulle_structarray    tokens;
    struct mulle_structarray    hashes;
+   struct mulle_structarray    newlines;
    uint64_t                    source_length;
    int                         type;
 };
@@ -52,6 +53,11 @@ static inline void
                             alignof( uintptr_t),
                             (size_t) (source_length / 4096),
                             allocator);
+   _mulle_structarray_init( &file->newlines,
+                            sizeof( uintptr_t),
+                            alignof( uintptr_t),
+                            (size_t) (source_length / 4096),
+                            allocator);
    file->type          = 16;
    file->source_length = source_length;
 }
@@ -72,6 +78,11 @@ static inline void
                             (size_t) (source_length / 8),
                             allocator);
    _mulle_structarray_init( &file->hashes,
+                            sizeof( uintptr_t),
+                            alignof( uintptr_t),
+                            (size_t) (source_length / 4096),
+                            allocator);
+   _mulle_structarray_init( &file->newlines,
                             sizeof( uintptr_t),
                             alignof( uintptr_t),
                             (size_t) (source_length / 4096),
@@ -97,6 +108,11 @@ static inline void
                             (size_t) (source_length / 8),
                             allocator);
    _mulle_structarray_init( &file->hashes,
+                            sizeof( uintptr_t),
+                            alignof( uintptr_t),
+                            (size_t) (source_length / 4096),
+                            allocator);
+   _mulle_structarray_init( &file->newlines,
                             sizeof( uintptr_t),
                             alignof( uintptr_t),
                             (size_t) (source_length / 4096),
@@ -133,11 +149,18 @@ static inline void   *_lexer_filecomposer_allocate_hash( struct lexer_filecompos
    return( _mulle_structarray_reserve( &f->hashes));
 }
 
+static inline void   *_lexer_filecomposer_allocate_newlines( struct lexer_filecomposer *f)
+{
+   return( _mulle_structarray_reserve( &f->newlines));
+}
+
 
 static inline void   _lexer_filecomposer_size_to_fit( struct lexer_filecomposer *f)
 {
    _mulle_structarray_size_to_fit( &f->ranges);
    _mulle_structarray_size_to_fit( &f->tokens);
+   _mulle_structarray_size_to_fit( &f->hashes);
+   _mulle_structarray_size_to_fit( &f->newlines);
 }
 
 
@@ -145,6 +168,8 @@ static inline void   lexer_filecomposer_done( struct lexer_filecomposer *f)
 {
    if( f)
    {
+      _mulle_structarray_done( &f->newlines);
+      _mulle_structarray_done( &f->hashes);
       _mulle_structarray_done( &f->ranges);
       _mulle_structarray_done( &f->tokens);
    }

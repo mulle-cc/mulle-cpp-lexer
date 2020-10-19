@@ -31,7 +31,7 @@ struct lexer_filecomposer;
 //
 #define LEXER_FILEHEADER_MAGIC_WRONGENDIAN   'PPCM'
 #define LEXER_FILEHEADER_MAGIC               'MCPP'
-#define LEXER_FILEHEADER_VERSION             ((0 << 20) | (0 << 8) | 1)
+#define LEXER_FILEHEADER_VERSION             ((0 << 20) | (0 << 8) | 2)
 
 
 struct lexer_fileheader
@@ -51,6 +51,9 @@ struct lexer_fileheader
 
    uint64_t    hashes_size;      // memory to allocate
    uint64_t    hashes_offset;    // seek value from start of file
+
+   uint64_t    newlines_size;    // memory to allocate
+   uint64_t    newlines_offset;  // seek value from start of file
 
    // all the ranges
    // all the tokens
@@ -127,5 +130,18 @@ static inline void   *_lexer_file_get_hashes_end( struct lexer_file *f)
 {
    return( &((char *) f)[ f->header.hashes_offset + f->header.hashes_size]);
 }
+
+
+static inline void   *_lexer_file_get_newlines_start( struct lexer_file *f)
+{
+   return( &((char *) f)[ f->header.newlines_offset]);
+}
+
+
+static inline void   *_lexer_file_get_newlines_end( struct lexer_file *f)
+{
+   return( &((char *) f)[ f->header.newlines_offset + f->header.newlines_size]);
+}
+
 
 #endif

@@ -22,9 +22,13 @@ static void   test( lexer_opcode_t opcode)
 
    printf( " (");
    if( lexer_opcode_is_state( opcode))
-      printf( " state");
+   {
+      printf( " state=%s", lexer_state_c_string_description( opcode));
+   }
    if( lexer_opcode_is_error( opcode))
-      printf( " error");
+   {
+      printf( " error=%s", lexer_error_c_string_description( opcode));
+   }
    if( lexer_opcode_is_unprintable( opcode))
       printf( " unprintable");
    if( lexer_opcode_is_nonascii( opcode))

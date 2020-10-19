@@ -81,7 +81,7 @@ static inline int   lexer_peek_slow( struct lexer *l)
    return( *l->s_curr);
 }
 
-
+/*
 static inline int   lexer_peek_ahead_slow( struct lexer *l)
 {
    uint8_t   *next;
@@ -91,7 +91,7 @@ static inline int   lexer_peek_ahead_slow( struct lexer *l)
       return( -1);
    return( *next);
 }
-
+*/
 
 static inline int  lexer_can_go_fast( struct lexer *l, void *s)
 {

@@ -8,11 +8,26 @@
 #include <setjmp.h>
 
 
+// If a token spans multiple lines (has extra_newlines), the number of lines is the
+// number of continuations (lexer_ranges). The number of extra_newlines contained is
+// that number minus 1.
+//
+// The only tokens that have extra_newlines but no continuation is
+// { multiline, ignored }.
+// It therefore must remember the number of extra_newlines contained, all other
+// tokens don't.
+//
+struct lexer_multiline
+{
+   struct lexer_range        range;
+};
+
+
 struct lexer_token
 {
    lexer_opcode_t            opcode;
-   uintptr_t                 line;
    struct lexer_rangearray   ranges;
+   uintptr_t                 extra_newlines;  // only valid for ignored/multiline
 };
 
 
@@ -21,8 +36,13 @@ static inline void   _lexer_token_init( struct lexer_token *t,
 {
    _lexer_rangearray_init( &t->ranges, 256, allocator);
 
-   t->line   = 0;
-   t->opcode = unknown;
+   t->extra_newlines = 0;
+   t->opcode   = unknown;
+}
+
+static inline void   _lexer_token_done( struct lexer_token *t)
+{
+   _lexer_rangearray_done( &t->ranges);
 }
 
 
@@ -44,9 +64,39 @@ static inline lexer_opcode_t   _lexer_token_get_opcode( struct lexer_token *t)
    return( t->opcode);
 }
 
-static inline lexer_opcode_t   _lexer_get_line( struct lexer_token *t)
+
+
+
+// not super happy of those being here
+static inline int   lexer_opcode_has_hash( lexer_opcode_t  opcode)
 {
-   return( t->line);
+   return( lexer_opcode_is_identifier( opcode));
+}
+
+static inline int   lexer_opcode_has_extra_newlines( lexer_opcode_t  opcode)
+{
+   return( lexer_opcode_is_ignored_or_multiline_comment( opcode));
+}
+
+static inline int   _lexer_token_has_extra_newlines( struct lexer_token *t)
+{
+   return( lexer_opcode_is_ignored_or_multiline_comment( t->opcode));
+}
+
+static inline uintptr_t   _lexer_token_get_extra_newlines( struct lexer_token *t)
+{
+   assert( _lexer_token_has_extra_newlines( t));
+   return( t->extra_newlines);
+}
+
+
+static inline uintptr_t   _lexer_token_get_newlines( struct lexer_token *t)
+{
+   if( _lexer_token_has_extra_newlines( t))
+      return( t->extra_newlines);
+
+   assert( _lexer_rangearray_get_count( &t->ranges));
+   return( _lexer_rangearray_get_count( &t->ranges) - 1);
 }
 
 
@@ -85,16 +135,12 @@ static inline int   lexer_token_is_identifier( struct lexer_token *t)
 }
 
 
-static inline uintptr_t   _lexer_token_get_line( struct lexer_token *t)
+
+static inline int   _lexer_token_has_hash( struct lexer_token *t)
 {
-   return( t->line);
+   return( lexer_opcode_is_identifier( t->opcode));
 }
 
-
-static inline void   _lexer_token_done( struct lexer_token *t)
-{
-   _lexer_rangearray_done( &t->ranges);
-}
 
 
 static inline struct lexer_rangearray   *_lexer_token_get_rangearray( struct lexer_token *t)
@@ -110,14 +156,14 @@ static inline size_t   _lexer_token_get_rangearray_count( struct lexer_token *t)
 
 
 static inline struct lexer_range *
-   _lexer_token_start( struct lexer_token *t, mulle_utf8_t *s, uintptr_t line)
+   _lexer_token_start( struct lexer_token *t, mulle_utf8_t *s)
 {
    struct lexer_range   *range;
 
    _lexer_rangearray_reset( &t->ranges);
    range        = _lexer_rangearray_reserve( &t->ranges);
    range->start = s;
-   t->line      = line;
+   t->extra_newlines  = 0;
    return( range);
 }
 
@@ -207,9 +253,9 @@ static inline void  _lexer_token_copy( struct lexer_token *dst,
    struct lexer_rangearrayenumerator   rover;
    struct lexer_range                  *range;
 
-   dst->opcode = src->opcode;
-   dst->line   = src->line;
-   n           = _lexer_rangearray_get_count( &src->ranges);
+   dst->opcode   = src->opcode;
+   dst->extra_newlines = src->extra_newlines;
+   n             = _lexer_rangearray_get_count( &src->ranges);
    if( ! n)
    {
       memset( &dst->ranges, 0, sizeof( struct lexer_rangearray));

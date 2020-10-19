@@ -22,14 +22,14 @@ struct lexer;
 
 typedef void   lexer_callback( void *, lexer_sel_t, struct lexer *);
 
-// Dealing with newlines.
+// Dealing with extra_newlines.
 //
 // An interesting EOL (non-hidden) for cpp(non-continuation) can only
 // be part of:
 //
 //    newline, eol_comment
 //
-// Multiline comment and all other tokens can contain newlines as well.
+// Multiline comment and all other tokens can contain extra_newlines as well.
 // These are hidden by continuation handling and are represented by the
 // ranges of a token.
 //
@@ -72,7 +72,9 @@ struct lexer
    uint32_t               longjmp_on_eof;
    void                   *userinfo;
 
-   int                    debug; // only queried, if defined( DEBUG)
+   char                   debug; // only queried, if defined( DEBUG)
+   char                   keeps_string_backslash;   //used for include
+   char                   parses_lozenge_string;   //used for include
 };
 
 
@@ -137,6 +139,7 @@ static inline int   _lexer_is_space( struct lexer *l)
    return( lexer_opcode_is_space( l->token.opcode));
 }
 
+
 static inline int   _lexer_is_space_or_eof( struct lexer *l)
 {
    return( lexer_opcode_is_space_or_eof( l->token.opcode));
@@ -149,11 +152,35 @@ static inline int   _lexer_is_string( struct lexer *l)
 }
 
 
+static inline int   _lexer_is_lozenge_string( struct lexer *l)
+{
+   return( lexer_opcode_is_lozenge_string( l->token.opcode));
+}
+
+
 static inline int   _lexer_is_identifier( struct lexer *l)
 {
    return( lexer_opcode_is_identifier( l->token.opcode));
 }
 
+
+static inline int   _lexer_has_hash( struct lexer *l)
+{
+   return( _lexer_token_has_hash( &l->token));
+}
+
+
+static inline int   _lexer_has_extra_newlines( struct lexer *l)
+{
+   return( _lexer_token_has_extra_newlines( &l->token));
+}
+
+
+static inline int   _lexer_get_extra_newlines( struct lexer *l)
+{
+   return( _lexer_token_get_extra_newlines( &l->token));
+
+}
 
 static inline lexer_opcode_t   _lexer_get_opcode( struct lexer *l)
 {
@@ -163,12 +190,19 @@ static inline lexer_opcode_t   _lexer_get_opcode( struct lexer *l)
 // this is the token start line
 static inline uintptr_t   _lexer_get_start_line( struct lexer *l)
 {
-   return( _lexer_token_get_line( &l->token));
+   return( l->line - l->token.extra_newlines);
 }
 
-static inline uintptr_t   _lexer_get_end_line( struct lexer *l)
+
+static inline uintptr_t   _lexer_get_current_line( struct lexer *l)
 {
    return( l->line);
+}
+
+
+static inline void   _lexer_set_current_line( struct lexer *l, uintptr_t line)
+{
+   l->line = line;
 }
 
 
@@ -181,6 +215,30 @@ static inline int   _lexer_is_debug( struct lexer *l)
 static inline void   _lexer_set_debug( struct lexer *l, int flag)
 {
    l->debug = flag;
+}
+
+
+static inline void   _lexer_set_parses_lozenge_string( struct lexer *l, int flag)
+{
+   l->parses_lozenge_string = flag ? 1 :  0;
+}
+
+
+static inline int   _lexer_parses_lozenge_string( struct lexer *l)
+{
+   return( l->parses_lozenge_string);
+}
+
+
+static inline void   _lexer_set_keeps_string_backslash( struct lexer *l, int flag)
+{
+   l->keeps_string_backslash = flag ? 1 : 0;
+}
+
+
+static inline int   _lexer_keeps_string_backslash( struct lexer *l)
+{
+   return( l->keeps_string_backslash);
 }
 
 
@@ -212,8 +270,19 @@ static inline struct lexer_rangearray  *_lexer_get_ranges( struct lexer *l)
 }
 
 
+static inline int   _lexer_has_continuations( struct lexer *l)
+{
+   struct lexer_rangearray  *ranges;
+
+   ranges = _lexer_get_ranges( l);
+   return( _lexer_rangearray_get_count( ranges) > 1);
+}
+
+
 static inline uintptr_t    _lexer_get_hash( struct lexer *l)
 {
+   // otherwise the hash is invalid and must not be queried
+   assert( _lexer_is_identifier( l));
    return( l->hash);
 }
 
@@ -269,6 +338,13 @@ static inline size_t
 static inline int   _lexer_get_token_byte( struct lexer *l, unsigned int i)
 {
    return(  _lexer_token_get_byte( &l->token, i));
+}
+
+// not used ciurr
+MULLE_C_NO_RETURN
+static inline void   lexer_fatal( struct lexer *l)
+{
+   longjmp( l->env, 1); // -> -1
 }
 
 #endif

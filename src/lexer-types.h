@@ -7,7 +7,7 @@
 
 
 //
-//   0 - 15    : lexer state
+//   0 - 15    : lexer state  FULL NOW!
 //  16 - 31    : lexer errors
 //
 // A stray ' ' can not happen.
@@ -18,7 +18,7 @@ enum lexer_state
 
    // space
    whitespace,
-   newline,           // newline is interesting for cpp,so its a separte token
+   newline,           // newline is interesting for cpp,so its a separate token
    eol_comment,       // does not contain terminating newline
    multiline_comment, // basically also whitespace for the sake of parsing
    eof,               // like a zero sized whitespace ?
@@ -27,17 +27,15 @@ enum lexer_state
    identifier,
    characters,
    string,
+   lozenge_string,   // a <foo/x.h> string (must be enabled with a flag)
    number,           // a cpp number
    integer,          // a cpp number only containing [0-9]+
 
    // '#'
    cpp,              // Means a '#' identified as being on a line start
-   ignored,          // ignored text until next 'cpp' (use for #if)
-   pragma,           // not used by the lexer, really more a "user token"
-
-   fatal             // a (obsolete ?) state
+   ignored          // ignored text until next 'cpp' (use for #if)
 };
-#define n_lexer_states  (fatal - unknown + 1)
+#define n_lexer_states  (ignored - unknown + 1)
 
 
 static inline int   lexer_state_has_hash( enum lexer_state state)
@@ -48,14 +46,14 @@ static inline int   lexer_state_has_hash( enum lexer_state state)
 
 static inline int   lexer_state_is_error( enum lexer_state state)
 {
-   return( state >= fatal);
+   return( state >= 0x10);
 }
 
 
 
 enum lexer_error
 {
-   truncated_characters = 16,     // a '' constant preempted by <EOL> or <EOF>
+   truncated_characters = 0x10,   // a '' constant preempted by <EOL> or <EOF>
    truncated_string,              // a "" constant preempted by <EOL> or <EOF>
    truncated_multiline_comment,   // a /**/  comment preempted by <EOF>
    misplaced_continuation,        // a \<EOL><EOF>
@@ -73,10 +71,43 @@ enum lexer_error
 
 typedef uint32_t    lexer_opcode_t;
 
+enum lexer_operator_associativity
+{
+   lexer_left,
+   lexer_right
+};
+
+
+// 12 bits i use currently, 7 left
+enum lexer_opcode_kind
+{
+   lexer_state                = 0x00,   // state or error
+   lexer_normal               = 0x01,   // '('
+   lexer_unprintable          = 0x02,   // ascii < 20 w/o whitespace a >= 127
+   lexer_nonascii             = 0x04,   // > 128
+   lexer_unary_operator       = 0x08,   // ! ~ etc
+   lexer_binary_operator      = 0x10,   // % && etc
+   lexer_ternary_operator     = 0x20,   // ?:
+   lexer_multicharacter_start = 0x40,   // + -> ++ +=
+   lexer_multicharacter       = 0x80,   // ++ +=
+   lexer_integer_operator     = 0x100,  // like '+' and '<<' but not '*=' or '&'
+
+   lexer_assignment           = 0x200 + 0x10, // assignment + binary operator is implicit
+   lexer_comparison           = 0x400 + 0x10,  // comparison + binary operator is implicit
+
+   lexer_user                 = 0x800  // "user" defined opcode (256 possible)
+};
+
+
 
 #define LEXER_OPCODE( kind, value)                          \
    (lexer_opcode_t) (((uint32_t) (kind) << 8) |             \
                      ((uint32_t) (unsigned char) (value)))
+
+#define LEXER_USER_OPCODE( value)                           \
+   (lexer_opcode_t) (((uint32_t) (lexer_user) << 8) |       \
+                     ((uint32_t) (unsigned char) (value)))
+
 
 
 #define LEXER_OPERATOR_OPCODE( precedence, associativity, kind, value)   \
@@ -98,30 +129,6 @@ typedef uint32_t    lexer_opcode_t;
                      ((uint32_t) (16 - (precedence)) << (32 - 5)) |         \
                      ((uint32_t) (kind) << 8) |                             \
                      ((uint32_t) (unsigned char) (value)))
-
-enum lexer_operator_associativity
-{
-   lexer_left,
-   lexer_right
-};
-
-
-enum lexer_opcode_kind
-{
-   lexer_state                = 0x00,   // state or error
-   lexer_normal               = 0x01,   // '('
-   lexer_unprintable          = 0x02,   // ascii < 20 w/o whitespace a >= 127
-   lexer_nonascii             = 0x04,   // > 128
-   lexer_unary_operator       = 0x08,   // ! ~ etc
-   lexer_binary_operator      = 0x10,   // % && etc
-   lexer_ternary_operator     = 0x20,   // ?:
-   lexer_multicharacter_start = 0x40,   // + -> ++ +=
-   lexer_multicharacter       = 0x80,   // ++ +=
-   lexer_integer_operator     = 0x100,  // like '+' and '<<' but not '*=' or '&'
-
-   lexer_assignment           = 0x200 + 0x10, // assignment + binary operator is implicit
-   lexer_comparison           = 0x400 + 0x10  // comparison + binary operator is implicit
-};
 
 
 //
@@ -377,6 +384,7 @@ static inline int   lexer_opcode_is_error( lexer_opcode_t  opcode)
    return( opcode >= 0x10 && opcode < 0x20);
 }
 
+
 static inline int   lexer_opcode_is_state_or_error( lexer_opcode_t  opcode)
 {
    return( opcode < 0x20);
@@ -393,9 +401,20 @@ static inline int   lexer_opcode_is_identifier( lexer_opcode_t  opcode)
    return( opcode == identifier);
 }
 
+
 static inline int   lexer_opcode_is_string( lexer_opcode_t  opcode)
 {
    return( opcode == string);
+}
+
+static inline int   lexer_opcode_is_number( lexer_opcode_t  opcode)
+{
+   return( opcode == number && opcode == integer);
+}
+
+static inline int   lexer_opcode_is_lozenge_string( lexer_opcode_t  opcode)
+{
+   return( opcode == lozenge_string);
 }
 
 static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
@@ -403,6 +422,10 @@ static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
    return( opcode == eof);
 }
 
+static inline int   lexer_opcode_is_ignored_or_multiline_comment( lexer_opcode_t opcode)
+{
+   return( opcode == ignored || opcode == multiline_comment);
+}
 
 static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
 {
@@ -416,10 +439,17 @@ static inline int   lexer_opcode_is_space_or_eof( lexer_opcode_t  opcode)
 }
 
 
+static inline int   lexer_opcode_is_user( lexer_opcode_t  opcode)
+{
+   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_user) ? 1 : 0);
+}
+
+
 static inline int   lexer_opcode_is_normal( lexer_opcode_t  opcode)
 {
    return( (lexer_opcode_get_opcode_kind( opcode) & lexer_normal) ? 1 : 0);
 }
+
 
 static inline int   lexer_opcode_is_unprintable( lexer_opcode_t  opcode)
 {

@@ -13,8 +13,7 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
    // line
    char                                *sep;
 
-   used  = snprintf( buf, length, "#%ld ", t->line);
-   used += lexer_opcode_c_string_description( t->opcode, &buf[ used], length - used);
+   used = lexer_opcode_c_string_description( t->opcode, &buf[ 0], length);
 
    switch( t->opcode)
    {
@@ -27,6 +26,8 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
 
    case characters :
    case string     :
+   case truncated_string     :
+   case truncated_characters :
       sep = "";
       break;
    }
@@ -40,6 +41,10 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
                sep);
    }
    lexer_rangearrayenumerator_done( &rover);
+
+   if( _lexer_token_has_extra_newlines( t))
+      used += snprintf( &buf[ used], length - used, " nl( %ld)",
+                        _lexer_token_get_extra_newlines( t));
 
    return( used);
 }

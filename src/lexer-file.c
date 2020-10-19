@@ -36,6 +36,9 @@ void   _lexer_fileheader_init( struct lexer_fileheader *header,
 
    header->hashes_size   = _mulle_structarray_get_usedsize( &composer->hashes);
    header->hashes_offset = header->tokens_offset + header->tokens_size;
+
+   header->newlines_size   = _mulle_structarray_get_usedsize( &composer->newlines);
+   header->newlines_offset = header->hashes_offset + header->hashes_size;
 }
 
 
@@ -70,7 +73,8 @@ int   _lexer_fileheader_validate( struct lexer_fileheader *header,
 static void   _loop16( struct lexer *l,
                        struct mulle_data *token_data,
                        struct mulle_data *range_data,
-                       struct mulle_data *hash_data)
+                       struct mulle_data *hash_data,
+                       struct mulle_data *newline_data)
 {
    struct lexer_filetoken16   *tokens;
    struct lexer_filetoken16   *tokens_sentinel;
@@ -81,6 +85,9 @@ static void   _loop16( struct lexer *l,
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *h;
+   uintptr_t                  *newlines;
+   uintptr_t                  *newlines_sentinel;
+   uintptr_t                  *n;
    struct lexer_filerange16   *token_ranges_sentinel;
    struct lexer_range         *curr;
 
@@ -93,9 +100,13 @@ static void   _loop16( struct lexer *l,
    hashes          = (uintptr_t *) hash_data->bytes;
    hashes_sentinel = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
 
+   newlines          = (uintptr_t *) newline_data->bytes;
+   newlines_sentinel = (uintptr_t *) &((char *) newline_data->bytes)[ newline_data->length];
+
    t = tokens;
    r = ranges;
    h = hashes;
+   n = newlines;
 
    while( t < tokens_sentinel)
    {
@@ -113,11 +124,16 @@ static void   _loop16( struct lexer *l,
       }
 
       l->token.opcode = t->opcode;
-      l->token.line   = t->line;
-      if( t->opcode == identifier)
+      if( _lexer_token_has_hash( &l->token))
       {
          assert( h < hashes_sentinel);
          l->hash = *h++;
+      }
+
+      if( _lexer_token_has_extra_newlines( &l->token))
+      {
+         assert( n < newlines_sentinel);
+         l->token.extra_newlines = *n++;
       }
 
       _lexer_perform_callback( l);
@@ -129,7 +145,8 @@ static void   _loop16( struct lexer *l,
 static void   _loop32( struct lexer *l,
                        struct mulle_data *token_data,
                        struct mulle_data *range_data,
-                       struct mulle_data *hash_data)
+                       struct mulle_data *hash_data,
+                       struct mulle_data *newline_data)
 {
    struct lexer_filetoken32   *tokens;
    struct lexer_filetoken32   *tokens_sentinel;
@@ -140,6 +157,9 @@ static void   _loop32( struct lexer *l,
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *h;
+   uintptr_t                  *newlines;
+   uintptr_t                  *newlines_sentinel;
+   uintptr_t                  *n;
    struct lexer_filerange32   *token_ranges_sentinel;
    struct lexer_range         *curr;
 
@@ -152,9 +172,13 @@ static void   _loop32( struct lexer *l,
    hashes          = (uintptr_t *) hash_data->bytes;
    hashes_sentinel = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
 
+   newlines          = (uintptr_t *) newline_data->bytes;
+   newlines_sentinel = (uintptr_t *) &((char *) newline_data->bytes)[ newline_data->length];
+
    t = tokens;
    r = ranges;
    h = hashes;
+   n = newlines;
 
    while( t < tokens_sentinel)
    {
@@ -172,11 +196,15 @@ static void   _loop32( struct lexer *l,
       }
 
       l->token.opcode = t->opcode;
-      l->token.line   = t->line;
-      if( t->opcode == identifier)
+      if( _lexer_token_has_hash( &l->token))
       {
          assert( h < hashes_sentinel);
          l->hash = *h++;
+      }
+      if( _lexer_token_has_extra_newlines( &l->token))
+      {
+         assert( n < newlines_sentinel);
+         l->token.extra_newlines = *n++;
       }
       _lexer_perform_callback( l);
       ++t;
@@ -187,7 +215,8 @@ static void   _loop32( struct lexer *l,
 static void   _loop64( struct lexer *l,
                        struct mulle_data *token_data,
                        struct mulle_data *range_data,
-                       struct mulle_data *hash_data)
+                       struct mulle_data *hash_data,
+                       struct mulle_data *newline_data)
 {
    struct lexer_filetoken64   *tokens;
    struct lexer_filetoken64   *tokens_sentinel;
@@ -198,6 +227,9 @@ static void   _loop64( struct lexer *l,
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *h;
+   uintptr_t                  *newlines;
+   uintptr_t                  *newlines_sentinel;
+   uintptr_t                  *n;
    struct lexer_filerange64   *token_ranges_sentinel;
    struct lexer_range         *curr;
 
@@ -207,12 +239,13 @@ static void   _loop64( struct lexer *l,
    ranges          = (struct lexer_filerange64 *) range_data->bytes;
    ranges_sentinel = (struct lexer_filerange64 *) &((char *) range_data->bytes)[ range_data->length];
 
-   hashes          = (uintptr_t *) hash_data->bytes;
-   hashes_sentinel = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
+   newlines          = (uintptr_t *) newline_data->bytes;
+   newlines_sentinel = (uintptr_t *) &((char *) newline_data->bytes)[ newline_data->length];
 
    t = tokens;
    r = ranges;
    h = hashes;
+   n = newlines;
 
    while( t < tokens_sentinel)
    {
@@ -230,11 +263,15 @@ static void   _loop64( struct lexer *l,
       }
 
       l->token.opcode = t->opcode;
-      l->token.line   = t->line;
-      if( t->opcode == identifier)
+      if( _lexer_token_has_hash( &l->token))
       {
          assert( h < hashes_sentinel);
          l->hash = *h++;
+      }
+      if( _lexer_token_has_extra_newlines( &l->token))
+      {
+         assert( n < newlines_sentinel);
+         l->token.extra_newlines = *n++;
       }
       _lexer_perform_callback( l);
       ++t;
@@ -251,6 +288,7 @@ int   lexer_file_readloop( struct lexer_file *f, struct lexer *l)
    struct mulle_data   tokens;
    struct mulle_data   ranges;
    struct mulle_data   hashes;
+   struct mulle_data   newlines;
 
    if( ! f || ! l)
    {
@@ -278,11 +316,14 @@ int   lexer_file_readloop( struct lexer_file *f, struct lexer *l)
    hashes.bytes  = &f->data[ f->header.hashes_offset];
    hashes.length = f->header.hashes_size;
 
+   newlines.bytes  = &f->data[ f->header.newlines_offset];
+   newlines.length = f->header.newlines_size;
+
    switch( f->header.type)
    {
-   case 16 : _loop16( l, &tokens, &ranges, &hashes); break;
-   case 32 : _loop32( l, &tokens, &ranges, &hashes); break;
-   case 64 : _loop64( l, &tokens, &ranges, &hashes); break;
+   case 16 : _loop16( l, &tokens, &ranges, &hashes, &newlines); break;
+   case 32 : _loop32( l, &tokens, &ranges, &hashes, &newlines); break;
+   case 64 : _loop64( l, &tokens, &ranges, &hashes, &newlines); break;
    }
    return( 0);
 }
@@ -383,8 +424,9 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    //void                       *ranges_end;
    void                       *hashes_start;
    //void                       *hashes_end;
+   void                       *newlines_start;
    int                        opcode;
-   long long                  line;
+   long long                  extra_newlines;
    long long                  n_ranges;
    struct lexer_filerange16   *range16;
    struct lexer_filerange32   *range32;
@@ -404,6 +446,7 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    //ranges_end   = _lexer_file_get_ranges_end( f);
    hashes_start = _lexer_file_get_hashes_start( f);
    //hashes_end   = _lexer_file_get_hashes_end( f);
+   newlines_start = _lexer_file_get_newlines_start( f);
 
    i = 0;
    while( (char *) tokens_start < (char *) tokens_end)
@@ -415,36 +458,33 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken16));
 
                  opcode       = token16->opcode;
-                 line         = token16->line;
                  n_ranges     = token16->n_ranges;
                  break;
 
       case 32 :  token32      = tokens_start;
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken32));
                  opcode       = token32->opcode;
-                 line         = token32->line;
                  n_ranges     = token32->n_ranges;
                  break;
 
       case 64 :  token64      = tokens_start;
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken64));
                  opcode       = token64->opcode;
-                 line         = token64->line;
                  n_ranges     = token64->n_ranges;
                  break;
 
       default :  fprintf( stderr, "INVALID TYPE\n"); return;
       }
 
+
+
       s = lexer_state_c_string_description( (int) opcode);
       if( ! s)
          s = lexer_error_c_string_description( (int) opcode);
       if( s)
-         fprintf( fp, "line=%lld opcode=%s", (long long) line, s);
-      else
-         fprintf( fp, "line=%lld opcode=%ld", (long long) line, (long) opcode);
+         fprintf( fp, " opcode=%s", s);
 
-      if( opcode == identifier)
+      if( lexer_opcode_has_hash( opcode))
       {
          fprintf( fp, " hash=0x%llx", (unsigned long long) *(uintptr_t *) hashes_start);
          hashes_start = pointer_offset( hashes_start, sizeof( uintptr_t));
@@ -480,6 +520,14 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
          while( n_ranges);
          fprintf( fp, "]");
       }
+
+      if( lexer_opcode_has_extra_newlines( opcode))
+      {
+         fprintf( fp, " extra_newlines=%llx",
+                           (unsigned long long) *(uintptr_t *) newlines_start);
+         newlines_start = pointer_offset( newlines_start, sizeof( uintptr_t));
+      }
+
       fprintf( fp, "\n");
    }
 }

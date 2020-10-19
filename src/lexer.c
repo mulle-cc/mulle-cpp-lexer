@@ -28,13 +28,34 @@ static inline void   lexer_cr_lf_slow( struct lexer *l, int c)
 }
 
 
+//
+// used by ignored and multiline
+//
+static inline void   lexer_cr_lf_slow_extra( struct lexer *l, int c)
+{
+   assert( l->s_curr[ -1] == c);
+
+   switch( c)
+   {
+   case '\r' :
+      if( lexer_peek_slow( l) == '\n')
+         ++l->s_curr;
+
+   case '\n' :
+      l->token.extra_newlines++;
+      break;
+   }
+}
+
+
+
 #pragma mark - slow grabber support
 
 enum parse_continuation_result
 {
    did_parse_continuation = 0,   // \<EOL> "
    just_a_backslash = 1,         // \x or \<EOF>
-   eof_continuation = 2       // \<EOL><EOF>
+   eof_continuation = 2          // \<EOL><EOF>
 };
 
 
@@ -170,7 +191,7 @@ slow:
          {
          case '\r' :
          case '\n' :
-            lexer_cr_lf_slow( l, c); // this may advance s_curr past sentinel
+            lexer_cr_lf_slow_extra( l, c); // this may advance s_curr past sentinel
             sentinel = l->s_curr;
             goto slow;
 
@@ -213,11 +234,11 @@ slow:
 // untested!!
 static enum lexer_state   grab_ignored( struct lexer *l)
 {
+   uint8_t        *preceeding;
    uint8_t        *sentinel;
    uint8_t        c;
    uintptr_t      r;
    unsigned int   i;
-   uint8_t        *preceeding;
 
    sentinel = l->s_curr;
    for(;;)
@@ -307,7 +328,10 @@ static enum lexer_state   grab_multiline_comment_slow( struct lexer *l)
 }
 #endif
 
-
+/*
+ * Characters can contain continuations. Characters can not contain newlines
+ * unescaped.
+ */
 static enum lexer_state   grab_characters_slow( struct lexer *l)
 {
    int                                c;
@@ -360,6 +384,7 @@ unexpected_nl:
 }
 
 
+
 /*
    String literals are string constants, character constants, and header
    file names (the argument of ‘#include’). String constants and character
@@ -368,6 +393,9 @@ unexpected_nl:
    There is no limit on the length of a character constant, but the value of
    a character constant that contains more than one character is
    implementation-defined. See Implementation Details.
+
+   Strings can contain continuations. String can not contain extra_newlines
+   unescaped.
 */
 static enum lexer_state   grab_string_slow( struct lexer *l)
 {
@@ -389,6 +417,9 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
          goto unexpected_nl;
 
       case '\\' :
+         if( l->keeps_string_backslash)
+            break;
+
          d = lexer_peek_slow( l);
          if( mulle_get_escape_character_type( d) != escape_invalid)
          {
@@ -417,6 +448,41 @@ unexpected_nl:
    l->token.opcode = truncated_string;
    return( unknown);
 }
+
+
+static enum lexer_state   grab_lozenge_string_slow( struct lexer *l)
+{
+   int   c;
+   int   d;
+
+   assert( l->token.opcode == lozenge_string);
+   assert( l->s_curr[ 0] == '<');
+   l->s_curr += 1;
+
+   while( l->s_curr < l->file_end)
+   {
+      c = *l->s_curr++;
+      switch( c)
+      {
+      case '\r' :
+      case '\n' :
+         --l->s_curr;
+         goto unexpected_nl;
+
+      case '>' :
+         return( unknown);
+      }
+   }
+
+   l->token.opcode = truncated_string;
+   return( eof);
+
+missing_closing_quote:
+unexpected_nl:
+   l->token.opcode = truncated_string;
+   return( unknown);
+}
+
 
 
 /*
@@ -602,6 +668,7 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
 
    assert( l->s_curr[ 0] == '.' || (l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9'));
    assert( l->token.opcode == number);
+
    if( l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9')
       l->token.opcode = integer;
 
@@ -658,7 +725,9 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
       default :
          if( is_letter_character( c))
          {
-            l->token.opcode = number;
+            // assume that FP is caught by . or eEpP, so this could be the
+            // 'x' in 0x f.e. or the trailing LL, so we keep the state
+            // l->token.opcode = number;
             break;
          }
 
@@ -671,7 +740,7 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
 }
 
 
-// can grab multiple consecutive newlines
+// can grab multiple consecutive extra_newlines
 static enum lexer_state   grab_newline_slow( struct lexer *l)
 {
    int   c;
@@ -741,7 +810,7 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
       {
       case '\r' :
       case '\n' :
-         lexer_cr_lf_slow( l, c);
+         lexer_cr_lf_slow_extra( l, c);
          continue;
 
       case '#'  :
@@ -767,8 +836,8 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
 // continue to return eof forever
 static enum lexer_state   reached_eof( struct lexer *l)
 {
-   l->token.opcode = eof;
-   l->token.line   = l->line;
+   l->token.opcode   = eof;
+   l->token.extra_newlines = 1;  // implicit, good thing ??
 
       // useful for lexer_loop
    if( _lexer_does_longjmp_on_eof( l))
@@ -778,11 +847,6 @@ static enum lexer_state   reached_eof( struct lexer *l)
 }
 
 
-MULLE_C_NO_RETURN
-static enum lexer_state   reached_fatal( struct lexer *l)
-{
-   longjmp( l->env, 1); // -> -1
-}
 
 //
 //
@@ -840,6 +904,8 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       }
 
       // multicharacter
+      // BUG: does not check for continuation so <\n<<= will not be properly
+      //      detected
       d = lexer_peek_slow( l);
       switch( opcode)
       {
@@ -990,6 +1056,15 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          break;
 
       case lexer_lt :   // and for >=, >>, >>=
+         // this is used for #include <foo.h>, where the '<' is a string
+         // opener
+         if( l->parses_lozenge_string)
+         {
+            --l->s_curr;
+            l->token.opcode = (enum lexer_state) lozenge_string;
+            return( (*l->functions[ l->token.opcode])( l));
+         }
+
          if( d == '=')
          {  // comparisons with '=' use 'E' instead
             l->token.opcode = lexer_lt_eq;
@@ -1067,10 +1142,11 @@ static enum lexer_state   grab_unknown( struct lexer *l)
 struct lexer_token   *_lexer_next( struct lexer *l)
 {
    l->token.opcode = l->next_state;
-   _lexer_token_start( &l->token, l->s_curr, l->line);
-   assert( l->token.opcode >= unknown && l->token.opcode <= fatal);
+   _lexer_token_start( &l->token, l->s_curr);
+   assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
    l->next_state = (*l->functions[ l->token.opcode])( l);
    _lexer_token_end( &l->token, l->s_curr);
+   l->line += l->token.extra_newlines;
 #ifdef DEBUG
    if( l->debug)
    {
@@ -1136,10 +1212,12 @@ int   lexer_loop( struct lexer *l)
    for(;;)
    {
       l->token.opcode = l->next_state;
-      _lexer_token_start( &l->token, l->s_curr, l->line);
-      assert( l->token.opcode >= unknown && l->token.opcode <= fatal);
+      _lexer_token_start( &l->token, l->s_curr);
+      assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
       l->next_state = (*l->functions[ l->token.opcode])( l);
       _lexer_token_end( &l->token, l->s_curr);
+      l->line += l->token.extra_newlines;
+
       _lexer_perform_callback( l);
    }
 }
@@ -1178,16 +1256,18 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    l->functions[ identifier]        = grab_identifier_slow;
    l->functions[ characters]        = grab_characters_slow;
    l->functions[ string]            = grab_string_slow;
+   l->functions[ lozenge_string]    = grab_lozenge_string_slow;
    l->functions[ number]            = grab_number_slow;
+   l->functions[ integer]           = grab_number_slow;  // sic, not really used
    l->functions[ whitespace]        = grab_whitespace_slow;
    l->functions[ newline]           = grab_newline_slow;
    l->functions[ cpp]               = grab_unknown;
    l->functions[ eof]               = reached_eof;
-   l->functions[ fatal]             = reached_fatal;
 
    l->longjmp_on_eof                = 0;
 
    l->debug                         = 0;
+   l->keeps_string_backslash         = 0;
 }
 
 

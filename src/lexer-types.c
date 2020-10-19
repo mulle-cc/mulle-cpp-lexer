@@ -102,24 +102,23 @@ char  *lexer_state_c_string_description( enum lexer_state state)
 {
    switch( state)
    {
-   case unknown                      : return( "UNKNOWN");
+   case unknown           : return( "UNKNOWN");
 
-   case whitespace                   : return( "WHITESPACE");
-   case newline                      : return( "NEWLINE");
-   case multiline_comment            : return( "C_COMMENT");
-   case eol_comment                  : return( "CPP_COMMENT");
-   case eof                          : return( "EOF");
+   case whitespace        : return( "WHITESPACE");
+   case newline           : return( "NEWLINE");
+   case multiline_comment : return( "C_COMMENT");
+   case eol_comment       : return( "CPP_COMMENT");
+   case eof               : return( "EOF");
 
-   case identifier                   : return( "IDENTIFIER");
-   case characters                   : return( "CHARACTERS");
-   case string                       : return( "STRING");
-   case number                       : return( "NUMBER");
-   case integer                      : return( "INTEGER");
+   case identifier        : return( "IDENTIFIER");
+   case characters        : return( "CHARACTERS");
+   case string            : return( "STRING");
+   case lozenge_string    : return( "LOZENGE_STRING");
+   case number            : return( "NUMBER");
+   case integer           : return( "INTEGER");
 
-   case cpp                          : return( "PREPROCESS");
-   case pragma                       : return( "PRAGMA");
-   case ignored                      : return( "IGNORED");
-   case fatal                        : return( "FATAL");
+   case cpp               : return( "PREPROCESS");
+   case ignored           : return( "IGNORED");
    }
    return( 0);
 }
@@ -217,7 +216,6 @@ int   lexer_state_for_c_string( uint8_t *s)
    switch( s[ 1])
    {
    case '_' : return( ! strncmp( (char *) s, "C_COMMENT", 9)    ? multiline_comment : -1);
-   case 'A' : return( ! strncmp( (char *) s, "FATAL", 5)        ? fatal : -1);
    case 'D' : return( ! strncmp( (char *) s, "IDENTIFIER", 10)  ? identifier : -1);
    case 'H' :
       switch( s[ 0])
