@@ -13,15 +13,25 @@
  *
  */
 void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
-                                uint64_t source_length,
-                                int type,
+                                struct mulle_utf8_data source,
+                                int type,  // mos
                                 struct mulle_allocator *allocator)
 {
+   if( ! type)
+   {
+      type = 32;
+      if( source.length < 0x10000)
+         type = 16;
+      else
+         if( source.length >= 0x100000000L)
+            type = 64;
+   }
+
    switch( type)
    {
-   case 16 : _lexer_filecomposer_init16( file, source_length, allocator); break;
-   case 32 : _lexer_filecomposer_init32( file, source_length, allocator); break;
-   case 64 : _lexer_filecomposer_init64( file, source_length, allocator); break;
+   case 16 : _lexer_filecomposer_init16( file, source, allocator); break;
+   case 32 : _lexer_filecomposer_init32( file, source, allocator); break;
+   case 64 : _lexer_filecomposer_init64( file, source, allocator); break;
    default : abort();
    }
 }
@@ -48,12 +58,7 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
    {
       l->token.opcode = next_state;
       if( next_state == eof)
-      {
-         token16           = _lexer_filecomposer_allocate_token( composer);
-         token16->opcode   = l->token.opcode;
-         token16->n_ranges = 0;
          return;
-      }
 
       _lexer_token_start( &l->token, l->s_curr);
       assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
@@ -118,12 +123,7 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
    {
       l->token.opcode = next_state;
       if( next_state == eof)
-      {
-         token32           = _lexer_filecomposer_allocate_token( composer);
-         token32->opcode   = eof;
-         token32->n_ranges = 0;
          return;
-      }
 
       _lexer_token_start( &l->token, l->s_curr);
       assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
@@ -189,12 +189,8 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
    {
       l->token.opcode = next_state;
       if( next_state == eof)
-      {
-         token64           = _lexer_filecomposer_allocate_token( composer);
-         token64->opcode   = eof;
-         token64->n_ranges = 0;
          return;
-      }
+
       _lexer_token_start( &l->token, l->s_curr);
       assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
       next_state     = (*l->functions[ l->token.opcode])( l);
@@ -314,6 +310,9 @@ int   lexer_filecomposer_write( struct lexer_filecomposer *composer,
    length   = _mulle_structarray_get_usedsize( &composer->newlines);
    total   += length;
    written += fwrite( _mulle_structarray_get( &composer->newlines, 0), 1, length, fp);
+
+   total   += composer->source.length;
+   written += fwrite( composer->source.characters, 1, composer->source.length, fp);
 
    if( fclose( fp))
       return( -1);

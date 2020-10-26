@@ -1283,23 +1283,15 @@ void   lexer_done( struct lexer *l)
 int   lexer_write( struct lexer *l, char *filename)
 {
    struct lexer_filecomposer   composer;
-   ptrdiff_t                   source_size;
    int                         type;
    int                         rval;
+   struct mulle_utf8_data      source;
 
    if( ! l)
       return( -1);
 
-   source_size = l->file_end - l->file_start;
-   type = 32;
-   if( source_size < 0x10000)
-      type = 16;
-   else
-      if( source_size >= 0x100000000L)
-         type = 64;
-
-   _lexer_filecomposer_init( &composer, source_size, type, NULL);
-
+   source = mulle_utf8_data_make( l->file_start, l->file_end - l->file_start);
+   _lexer_filecomposer_init( &composer, source, 0, NULL);
    rval = lexer_filecomposer_loop( &composer, l);
    if( ! rval)
       rval = lexer_filecomposer_write( &composer, filename);
@@ -1310,6 +1302,7 @@ int   lexer_write( struct lexer *l, char *filename)
 }
 
 
+/*
 int   lexer_read( struct lexer *l, char *filename)
 {
    struct lexer_file   *file;
@@ -1317,7 +1310,8 @@ int   lexer_read( struct lexer *l, char *filename)
 
    if( ! l)
       return( -1);
-   file = read_lexer_file( filename, NULL);
+
+   file = lexer_file_read( filename, NULL);
    if( ! file)
       return( -1);
 
@@ -1329,3 +1323,4 @@ int   lexer_read( struct lexer *l, char *filename)
 
    return( lexer_file_readloop( file, l));
 }
+*/

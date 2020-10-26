@@ -12,11 +12,14 @@ Token value              | Description
 `identifier`             | A type, variable, keyword
 `characters`             | A '' constant
 `string`                 | A "" string
-`number`                 | A number
+`number`                 | A floating point number
+`integer`                | An integral number
 `whitespace`             | A range of whitespace
-`cpp`                    | The '#' character
+`newline`                | A newline ('\n', '\r', '\r''\n')
+`cpp`                    | A '#' in the first column after a newline
+`eof`                    | End of file has been reached
 Multicharacter Operators | Like '<<'
-Characters               | Anything else
+Characters               | Anything else like ','
 
 
 The tokens aren't checked for keywords yet.
@@ -24,28 +27,31 @@ The tokens aren't checked for keywords yet.
 > The lexers operation has been modeled after
 > [gcc](https://gcc.gnu.org/onlinedocs/cpp/Tokenization.html#Tokenization)
 
+
 ## Direct mode
 
-You setup a string to lex with `lexer_init`. Ask the lexer repeatedly for the next token with `lexer_next_token`. The token you get is always
-the same, but the contents vary. If you want to keep the token information,
-you need to copy it.
+You setup a string to lex with `lexer_init`. Ask the lexer repeatedly for the
+next token with `_lexer_next`. The token you get is always the same, but the
+contents vary. If you want to keep the token information between calls to
+`_lexer_next` you need to copy it.
 
 Then finish things up with `lexer_done`
 
 ```
 void   lex_demo( void)
 {
-   struct lexer         l;
-   struct lexer_token   *t;
+   struct lexer        l;
+   struct lexer_token  *t;
 
    lexer_init( &l, "/* comment */\nint main() { return( 0); }\n", -1);
-   lexer_set_callback( &l, callback, NULL, 0);
+
    do
    {
-      t = lexer_next_token( &l);
-      printf( "%d\n", (int) t->opcode);
+      _lexer_next( &l);
+      t = _lexer_get_token( l);
+      printf( "%d\n", (int) _lexer_token_get_opcode( t));
    }
-   while( t->opcode != eof);
+   while( ! _lexer_is_eof( &l));
 
    lexer_done( &l);
 }
@@ -68,7 +74,7 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
    struct lexer_token  *t;
 
    t = _lexer_get_token( l);
-   printf( "%d\n", (int) t->opcode);
+   printf( "%d\n", (int) _lexer_token_get_opcode( t));
 }
 
 
@@ -77,7 +83,7 @@ void   lex_demo( void)
    struct lexer   l;
 
    lexer_init( &l, "/* comment */\nint main() { return( 0); }\n", -1);
-   lexer_set_callback( &l, callback, NULL, 0);
+   _lexer_set_callback( &l, callback, NULL, 0);
    lexer_loop( &l);
    lexer_done( &l);
 }
@@ -88,44 +94,15 @@ The lexer token looks like this:
 ```
 struct lexer_token
 {
-   union
-   {
-      lexer_state_t          state;
-      lexer_opcode_t         opcode;
-      uintptr_t              spacer;
-   };
-   uintptr_t                 line;
+   lexer_opcode_t            opcode;
    struct lexer_rangearray   ranges;
+   uintptr_t                 extra_newlines;  // only valid for ignored/multiline
 };
 ```
 
-It contains the **line** number of the source text. The text that was tokenized
-is remembered in **ranges**. The token is given in the **opcode**.
+The text that was tokenized is remembered in **ranges**. The token is given in
+the **opcode**.
 
-
-## API
-
-### Basic API
-
-```
-void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length);
-void   lexer_set_callback( struct lexer *l,
-                           lexer_callback *callback,
-                           void *self,
-                           lexer_sel_t sel);
-int    lexer_loop( struct lexer *l);
-void   lexer_done( struct lexer *l);
-```
-
-### File API
-
-There are mechanisms to persist lexed tokens to a file and also to read these
-persisted tokens back. This assumes that the sourcefile is left unchanged.
-
-```
-int   lexer_read( struct lexer *l, char *filename);
-int   lexer_write( struct lexer *l, char *filename);
-```
 
 
 ## Add
@@ -154,7 +131,7 @@ mulle-sde install --prefix /usr/local \
 Install the requirements:
 
 Requirements                                            | Description
---------------------------------------------------------|-----------------------
+--------------------------------------------------------|----------------------
 [mulle-buffer](//github.com/mulle-c/mulle-buffer)       | For mulle-data
 [mulle-container](//github.com/mulle-c/mulle-container) | C arrays
 [mulle-utf](//github.com/mulle-c/mulle-utf)             | Unicode/UTF8 support
