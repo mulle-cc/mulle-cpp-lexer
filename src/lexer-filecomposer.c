@@ -295,19 +295,19 @@ int   lexer_filecomposer_write( struct lexer_filecomposer *composer,
 
    lexer_fileheader_done( &header);
 
-   length   = _mulle_structarray_get_usedsize( &composer->ranges);
+   length   = _mulle_structarray_get_used_length( &composer->ranges);
    total   += length;
    written += fwrite( _mulle_structarray_get( &composer->ranges, 0), 1, length, fp);
 
-   length   = _mulle_structarray_get_usedsize( &composer->tokens);
+   length   = _mulle_structarray_get_used_length( &composer->tokens);
    total   += length;
    written += fwrite( _mulle_structarray_get( &composer->tokens, 0), 1, length, fp);
 
-   length   = _mulle_structarray_get_usedsize( &composer->hashes);
+   length   = _mulle_structarray_get_used_length( &composer->hashes);
    total   += length;
    written += fwrite( _mulle_structarray_get( &composer->hashes, 0), 1, length, fp);
 
-   length   = _mulle_structarray_get_usedsize( &composer->newlines);
+   length   = _mulle_structarray_get_used_length( &composer->newlines);
    total   += length;
    written += fwrite( _mulle_structarray_get( &composer->newlines, 0), 1, length, fp);
 

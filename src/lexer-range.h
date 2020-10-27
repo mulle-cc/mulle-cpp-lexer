@@ -103,7 +103,7 @@ static inline void   _lexer_rangearray_reset( struct lexer_rangearray *array)
 static inline unsigned int
    _lexer_rangearray_get_count( struct lexer_rangearray *array)
 {
-   return( (unsigned int) (_mulle_structarray_get_usedsize( &array->_array) / sizeof( struct lexer_range)));
+   return( (unsigned int) (_mulle_structarray_get_used_length( &array->_array) / sizeof( struct lexer_range)));
 }
 
 static inline unsigned int
@@ -160,9 +160,9 @@ static inline void
 
 
 static inline size_t
-   _lexer_rangearray_get_usedsize( struct lexer_rangearray *array)
+   _lexer_rangearray_get_used_length( struct lexer_rangearray *array)
 {
-   return( _mulle_structarray_get_usedsize( &array->_array));
+   return( _mulle_structarray_get_used_length( &array->_array));
 }
 
 

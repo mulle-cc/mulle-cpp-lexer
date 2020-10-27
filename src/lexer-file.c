@@ -29,19 +29,19 @@ void   _lexer_fileheader_init( struct lexer_fileheader *header,
 
    header->allocator       = NULL;
 
-   header->ranges_size     = _mulle_structarray_get_usedsize( &composer->ranges);
+   header->ranges_size     = _mulle_structarray_get_used_length( &composer->ranges);
    header->ranges_offset   = sizeof( struct lexer_fileheader);
 
    // at least an eof token must be in there
    assert( header->ranges_size);
 
-   header->tokens_size     = _mulle_structarray_get_usedsize( &composer->tokens);
+   header->tokens_size     = _mulle_structarray_get_used_length( &composer->tokens);
    header->tokens_offset   = header->ranges_offset + header->ranges_size;
 
-   header->hashes_size     = _mulle_structarray_get_usedsize( &composer->hashes);
+   header->hashes_size     = _mulle_structarray_get_used_length( &composer->hashes);
    header->hashes_offset   = header->tokens_offset + header->tokens_size;
 
-   header->newlines_size   = _mulle_structarray_get_usedsize( &composer->newlines);
+   header->newlines_size   = _mulle_structarray_get_used_length( &composer->newlines);
    header->newlines_offset = header->hashes_offset + header->hashes_size;
 
    header->chars_size      = composer->source.length;
