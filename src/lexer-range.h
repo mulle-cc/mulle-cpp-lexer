@@ -103,7 +103,7 @@ static inline void   _lexer_rangearray_reset( struct lexer_rangearray *array)
 static inline unsigned int
    _lexer_rangearray_get_count( struct lexer_rangearray *array)
 {
-   return( (unsigned int) (_mulle_structarray_get_used_length( &array->_array) / sizeof( struct lexer_range)));
+   return( (unsigned int) (_mulle_structarray_get_used_as_length( &array->_array) / sizeof( struct lexer_range)));
 }
 
 static inline unsigned int
@@ -160,16 +160,16 @@ static inline void
 
 
 static inline size_t
-   _lexer_rangearray_get_used_length( struct lexer_rangearray *array)
+   _lexer_rangearray_get_used_as_length( struct lexer_rangearray *array)
 {
-   return( _mulle_structarray_get_used_length( &array->_array));
+   return( _mulle_structarray_get_used_as_length( &array->_array));
 }
 
 
 # pragma mark - parsing operations
 
 static inline uintptr_t
-   _lexer_rangearray_get_bytelength( struct lexer_rangearray *array)
+   _lexer_rangearray_get_length( struct lexer_rangearray *array)
 {
    struct lexer_range                   *p;
    uintptr_t                            total;
@@ -185,11 +185,11 @@ static inline uintptr_t
 
 
 static inline uintptr_t
-   lexer_rangearray_get_bytelength( struct lexer_rangearray *array)
+   lexer_rangearray_get_length( struct lexer_rangearray *array)
 {
    if( ! array)
       return( 0);
-   return( _lexer_rangearray_get_bytelength( array));
+   return( _lexer_rangearray_get_length( array));
 }
 
 

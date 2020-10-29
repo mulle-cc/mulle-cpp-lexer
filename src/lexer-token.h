@@ -215,7 +215,7 @@ static inline struct lexer_range *
 
 static inline size_t   _lexer_token_get_bytelength( struct lexer_token *t)
 {
-   return( _lexer_rangearray_get_bytelength( &t->ranges));
+   return( _lexer_rangearray_get_length( &t->ranges));
 }
 
 

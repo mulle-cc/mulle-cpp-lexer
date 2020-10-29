@@ -90,6 +90,7 @@ static enum parse_continuation_result
       case '\t' :
       case '\0' :
       case ' '  :
+         // backslash and newline separated by space
          // ignore space, but could warn
          continue;
       }
