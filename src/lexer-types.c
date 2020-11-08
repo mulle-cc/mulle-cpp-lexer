@@ -92,7 +92,80 @@ lexer_opcode_t       lexer_ascii_to_opcode[ 256] =
    U( 0xE8), U( 0xE9), U( 0xEA), U( 0xEB), U( 0xEC), U( 0xED), U( 0xEE), U( 0xEF),
    U( 0xF0), U( 0xF1), U( 0xF2), U( 0xF3), U( 0xF4), U( 0xF5), U( 0xF6), U( 0xF7),
    U( 0xF8), U( 0xF9), U( 0xFA), U( 0xFB), U( 0xFC), U( 0xFD), U( 0xFE), U( 0xFF)
- };
+};
+
+
+lexer_opcode_t    lexer_opcode_concat( lexer_opcode_t a, lexer_opcode_t b)
+{
+   switch( a)
+   {
+   case lexer_ampersand :
+      switch( b)
+      {
+      case lexer_ampersand: return( lexer_ampersand_ampersand);
+      case lexer_eq       : return( lexer_ampersand_eq);
+      }
+      break;
+
+   case lexer_bar :
+      switch( b)
+      {
+      case lexer_bar      : return( lexer_bar_bar);
+      case lexer_eq       : return( lexer_bar_eq);
+      }
+      break;
+
+   case lexer_circonflex  : return( b == lexer_eq ? lexer_circonflex_eq : 0);
+
+   case lexer_eq          : return( b == lexer_eq ? lexer_eq_eq : 0);
+
+   case lexer_exclamation : return( b == lexer_eq ? lexer_exclamation_eq : 0);
+
+   case lexer_gt :
+      switch( b)
+      {
+      case lexer_eq    : return( lexer_gt_eq);
+      case lexer_gt    : return( lexer_gt_gt);
+      case lexer_gt_eq : return( lexer_gt_gt_eq);
+      }
+      break;
+
+   case lexer_hash     : return( b == lexer_hash ? lexer_hash_hash : 0);
+
+   case lexer_lt :
+      switch( b)
+      {
+      case lexer_eq    : return( lexer_lt_eq);
+      case lexer_lt    : return( lexer_lt_lt);
+      case lexer_lt_eq : return( lexer_lt_lt_eq);
+      }
+      break;
+
+
+   case lexer_minus :
+      switch( b)
+      {
+      case lexer_eq    : return( lexer_minus_eq);
+      case lexer_gt    : return( lexer_minus_gt);
+      case lexer_minus : return( lexer_minus_minus);
+      }
+      break;
+
+   case lexer_percent  : return( b == lexer_eq ? lexer_percent_eq : 0);
+
+   case lexer_plus :
+      switch( b)
+      {
+      case lexer_eq   : return( lexer_plus_eq);
+      case lexer_plus : return( lexer_plus_plus);
+      }
+      break;
+
+   case lexer_slash    : return( b == lexer_eq ? lexer_slash_eq : 0);
+   case lexer_star     : return( b == lexer_eq ? lexer_star_eq : 0);
+   }
+   return( 0);
+}
 
 
 //
@@ -184,7 +257,7 @@ char  *lexer_operator_c_string_description( enum lexer_operator op)
    case lexer_slash_eq             : return( "/=");
    case lexer_star_eq              : return( "*=");
    }
-   return( "???");
+   return( NULL);
 }
 
 
@@ -203,6 +276,16 @@ char  *lexer_normal_c_string_description( enum lexer_normal c)
    case lexer_parenthesis_l : return(  "(");
    case lexer_parenthesis_r : return(  ")");
    case lexer_semicolon     : return(  ";");
+   }
+   return( 0);
+}
+
+
+char  *lexer_multicharacter_c_string_description( enum lexer_multicharacter c)
+{
+   switch( c)
+   {
+   case lexer_ellipsis      : return(  "...");
    }
    return( 0);
 }
@@ -419,12 +502,20 @@ size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, si
             info = "OPERATOR ";
          }
          else
-         {
-            value = lexer_opcode_get_value( opcode);
-            if( lexer_is_unprintable_character( opcode) || lexer_is_nonascii_character( opcode))
-               return( snprintf( buf, length, "UTF8 %0x", value));
+            if( lexer_opcode_is_multicharacter( opcode))
+            {
+               s = lexer_multicharacter_c_string_description( (enum lexer_multicharacter) opcode);
+               info = "";
+            }
             else
-               return( snprintf( buf, length, "ASCII '%c'", value));
-         }
+            {
+               value = lexer_opcode_get_value( opcode);
+               if( lexer_is_unprintable_character( opcode) || lexer_is_nonascii_character( opcode))
+                  return( snprintf( buf, length, "UTF8 %0x", value));
+               else
+                  return( snprintf( buf, length, "ASCII '%c'", value));
+            }
+
+   assert( s);
    return( snprintf( buf, length, "%s%s", info, s));
 }

@@ -42,7 +42,7 @@ void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
 static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
 {
    enum lexer_state                    next_state;
-   struct lexer_range                  *r;
+   struct lexer_range                  r;
    struct lexer_filetoken16            *token16;
    struct lexer_filerange16            *range16;
    struct lexer_rangearrayenumerator   rover;
@@ -75,8 +75,8 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
       {
          range16 = _lexer_filecomposer_allocate_range( composer);
 
-         start = r->start - l->file_start;
-         end   = r->end   - l->file_start;
+         start = r.start - l->file_start;
+         end   = r.end   - l->file_start;
          assert( start <= 0x10000);
          assert( end <= 0x10000);
 
@@ -108,7 +108,7 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
 static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
 {
    enum lexer_state                    next_state;
-   struct lexer_range                  *r;
+   struct lexer_range                  r;
    struct lexer_filetoken32            *token32;
    struct lexer_filerange32            *range32;
    struct lexer_rangearrayenumerator   rover;
@@ -140,8 +140,8 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
       {
          range32 = _lexer_filecomposer_allocate_range( composer);
 
-         start = r->start - l->file_start;
-         end   = r->end   - l->file_start;
+         start = r.start - l->file_start;
+         end   = r.end   - l->file_start;
 
          assert( start <= 0x100000000L);
          assert( end <= 0x100000000L);
@@ -174,7 +174,7 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
 static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
 {
    enum lexer_state                    next_state;
-   struct lexer_range                  *r;
+   struct lexer_range                  r;
    struct lexer_filetoken64            *token64;
    struct lexer_filerange64            *range64;
    struct lexer_rangearrayenumerator   rover;
@@ -207,12 +207,12 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
       while( _lexer_rangearrayenumerator_next( &rover, &r))
       {
          if( _lexer_token_has_hash( &l->token))
-            hash = _mulle_fnv1a_chained( r->start, r->end - r->start, hash);
+            hash = _mulle_fnv1a_chained( r.start, r.end - r.start, hash);
 
          range64 = _lexer_filecomposer_allocate_range( composer);
 
-         start = r->start - l->file_start;
-         end   = r->end   - l->file_start;
+         start = r.start - l->file_start;
+         end   = r.end   - l->file_start;
 
          assert( start <= end);
 

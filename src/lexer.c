@@ -107,6 +107,7 @@ static enum parse_continuation_result
 }
 
 
+/* are they worth it though ? With some research it seems yes */
 #pragma mark - fast grabbers
 
 static enum lexer_state   grab_eol_comment( struct lexer *l)
@@ -169,6 +170,7 @@ static enum lexer_state   grab_multiline_comment( struct lexer *l)
    uint8_t        c;
    uintptr_t      r;
    unsigned int   i;
+   unsigned int   j;
 
    assert( l->s_curr[ 0] == '/');
    assert( l->s_curr[ 1] == '*');
@@ -212,11 +214,28 @@ slow:
       }
 
       lexer_go_fast( l, l->s_curr);
+
       i = 0;
       for( ; l->f_curr < l->f_sentinel; l->f_curr++)
       {
-         // anything <= '*' we slow parse, to find */ and \r \n
-         r = _mulle_uint64_contains_ascii_lt( *l->f_curr, '*' + 1);
+         // anything <= '\r' or == '*' we slow parse
+         // if we find a '\r' we must check that we don't have a '*'
+         // before
+         r = _mulle_uintptr_contains_ascii_lt( *l->f_curr, '\r' + 1);
+         if( r)
+         {
+            i = mulle_uintptr_firstnozeroindex_shift( r);
+            r = mulle_uintptr_contains_uint8_eq( *l->f_curr, '*');
+            if( r)
+            {
+               j = mulle_uintptr_firstnozeroindex_shift( r);
+               if( j < i)
+                  i = j;
+            }
+            break;
+         }
+         // here we know that there is no lf before '*'
+         r = mulle_uintptr_contains_uint8_eq( *l->f_curr, '*');
          if( r)
          {
             i = mulle_uintptr_firstnozeroindex_shift( r);
@@ -240,6 +259,7 @@ static enum lexer_state   grab_ignored( struct lexer *l)
    uint8_t        c;
    uintptr_t      r;
    unsigned int   i;
+   unsigned int   j;
 
    sentinel = l->s_curr;
    for(;;)
@@ -276,7 +296,24 @@ slow:
       i = 0;
       for( ; l->f_curr < l->f_sentinel; l->f_curr++)
       {
-         r = _mulle_uintptr_contains_uint8_eq( *l->f_curr, '#');
+         // anything <= '\r' or == '*' we slow parse
+         // if we find a '\r' we must check that we don't have a '*'
+         // before
+         r = _mulle_uintptr_contains_ascii_lt( *l->f_curr, '\r' + 1);
+         if( r)
+         {
+            i = mulle_uintptr_firstnozeroindex_shift( r);
+            r = mulle_uintptr_contains_uint8_eq( *l->f_curr, '#');
+            if( r)
+            {
+               j = mulle_uintptr_firstnozeroindex_shift( r);
+               if( j < i)
+                  i = j;
+            }
+            break;
+         }
+         // here we know that there is no lf before '*'
+         r = mulle_uintptr_contains_uint8_eq( *l->f_curr, '#');
          if( r)
          {
             i = mulle_uintptr_firstnozeroindex_shift( r);
@@ -296,7 +333,7 @@ slow:
 
 #pragma mark - slow grabbers
 
-#if 0 // keep around to guage slow/fast difference
+#if 0 // keep around to gauge slow/fast difference
 static enum lexer_state   grab_multiline_comment_slow( struct lexer *l)
 {
    int   c;
@@ -921,6 +958,20 @@ static enum lexer_state   grab_unknown( struct lexer *l)
             --l->s_curr;
             return( (*l->functions[ l->token.opcode])( l));
          }
+
+         if( d == '.')
+         {
+            ++l->s_curr;
+            d = lexer_peek_slow( l);
+            if( d == '.')
+            {
+               l->token.opcode = lexer_ellipsis;
+               ++l->s_curr;
+               return( unknown);
+            }
+            --l->s_curr;  // just a dot
+            d = '.';
+         }
          break;
 
       case lexer_slash :  // and for /*   /=
@@ -1139,6 +1190,21 @@ static enum lexer_state   grab_unknown( struct lexer *l)
 }
 
 
+void   _lexer_trace_token( struct lexer *l, FILE *fp)
+{
+   if( l->debug)
+   {
+      auto char  buf[ 2048];
+      size_t     len;
+
+      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
+      if( len > sizeof( buf))
+         fprintf( fp, "token: %.*s...\n", (int) sizeof( buf) - 1, buf);
+      else
+         fprintf( fp, "token: %.*s\n", (int) len, buf);
+   }
+}
+
 
 struct lexer_token   *_lexer_next( struct lexer *l)
 {
@@ -1148,15 +1214,8 @@ struct lexer_token   *_lexer_next( struct lexer *l)
    l->next_state = (*l->functions[ l->token.opcode])( l);
    _lexer_token_end( &l->token, l->s_curr);
    l->line += l->token.extra_newlines;
-#ifdef DEBUG
-   if( l->debug)
-   {
-      auto char  buf[ 1024];
-      size_t     len;
-
-      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-      fprintf( stderr, "token: %.*s\n", (int) len, buf);
-   }
+#if defined( DEBUG) || defined( MULLE_TEST)
+   _lexer_trace_token( l, stderr);
 #endif
    return( &l->token);
 }
@@ -1219,6 +1278,9 @@ int   lexer_loop( struct lexer *l)
       _lexer_token_end( &l->token, l->s_curr);
       l->line += l->token.extra_newlines;
 
+#if defined( DEBUG) || defined( MULLE_TEST)
+      _lexer_trace_token( l, stderr);
+#endif
       _lexer_perform_callback( l);
    }
 }
@@ -1253,7 +1315,7 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    l->functions[ unknown]           = grab_unknown;
    l->functions[ multiline_comment] = grab_multiline_comment;
    l->functions[ eol_comment]       = grab_eol_comment;
-   l->functions[ ignored]           = grab_ignored_slow;
+   l->functions[ ignored]           = grab_ignored;
    l->functions[ identifier]        = grab_identifier_slow;
    l->functions[ characters]        = grab_characters_slow;
    l->functions[ string]            = grab_string_slow;
@@ -1268,7 +1330,8 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    l->longjmp_on_eof                = 0;
 
    l->debug                         = 0;
-   l->keeps_string_backslash         = 0;
+   l->keeps_string_backslash        = 0;
+   l->parses_lozenge_string         = 0;
 }
 
 

@@ -9,7 +9,7 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
    size_t                              used;
    size_t                              n;
    struct lexer_rangearrayenumerator   rover;
-   struct lexer_range                  *range;
+   struct lexer_range                  range;
    // line
    char                                *sep;
 
@@ -37,7 +37,7 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
    {
       used += snprintf( &buf[ used], length - used, " %s%.*s%s",
                sep,
-               (int) (range->end - range->start), range->start,
+               (int) (range.end - range.start), range.start,
                sep);
    }
    lexer_rangearrayenumerator_done( &rover);

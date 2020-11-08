@@ -198,15 +198,8 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    }
    ++ctxt->t;
 
-#ifdef DEBUG
-   if( l->debug)
-   {
-      auto char  buf[ 1024];
-      size_t     len;
-
-      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-      fprintf( stderr, "token: %.*s\n", (int) len, buf);
-   }
+#if defined( DEBUG) || defined( MULLE_TEST)
+   _lexer_trace_token( l, stderr);
 #endif
    return( &l->token);
 }
@@ -295,16 +288,10 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    }
    ++ctxt->t;
 
-#ifdef DEBUG
-   if( l->debug)
-   {
-      auto char  buf[ 1024];
-      size_t     len;
-
-      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-      fprintf( stderr, "token: %.*s\n", (int) len, buf);
-   }
+#if defined( DEBUG) || defined( MULLE_TEST)
+   _lexer_trace_token( l, stderr);
 #endif
+
    return( &l->token);
 }
 
@@ -392,15 +379,8 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    }
    ++ctxt->t;
 
-#ifdef DEBUG
-   if( l->debug)
-   {
-      auto char  buf[ 1024];
-      size_t     len;
-
-      len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-      fprintf( stderr, "token: %.*s\n", (int) len, buf);
-   }
+#if defined( DEBUG) || defined( MULLE_TEST)
+   _lexer_trace_token( l, stderr);
 #endif
 
    return( &l->token);

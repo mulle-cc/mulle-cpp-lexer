@@ -161,8 +161,8 @@ static inline struct lexer_range *
    struct lexer_range   *range;
 
    _lexer_rangearray_reset( &t->ranges);
-   range        = _lexer_rangearray_reserve( &t->ranges);
-   range->start = s;
+   range              = _lexer_rangearray_reserve( &t->ranges);
+   range->start       = s;
    t->extra_newlines  = 0;
    return( range);
 }
@@ -233,6 +233,12 @@ static inline int  _lexer_token_get_byte( struct lexer_token *t, unsigned int i)
 }
 
 
+static inline int  _lexer_token_is_single_byte( struct lexer_token *t)
+{
+   return( _lexer_rangearray_is_single_byte( &t->ranges));
+}
+
+
 static inline  int  _lexer_token_is_eof( struct lexer_token *t)
 {
    return( t->opcode == eof);
@@ -251,7 +257,7 @@ static inline void  _lexer_token_copy( struct lexer_token *dst,
 {
    size_t                              n;
    struct lexer_rangearrayenumerator   rover;
-   struct lexer_range                  *range;
+   struct lexer_range                  range;
 
    dst->opcode   = src->opcode;
    dst->extra_newlines = src->extra_newlines;
@@ -265,7 +271,7 @@ static inline void  _lexer_token_copy( struct lexer_token *dst,
    _lexer_rangearray_init( &dst->ranges, n, allocator);
    rover = lexer_rangearray_enumerate( &src->ranges);
    while( _lexer_rangearrayenumerator_next( &rover, &range))
-      _lexer_rangearray_add( &dst->ranges, *range);
+      _lexer_rangearray_add( &dst->ranges, range);
    lexer_rangearrayenumerator_done( &rover);
 }
 

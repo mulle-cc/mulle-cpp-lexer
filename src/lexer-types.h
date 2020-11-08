@@ -200,6 +200,12 @@ enum lexer_normal
    lexer_semicolon     = LEXER_OPCODE( lexer_normal, ';'),
 };
 
+
+enum lexer_multicharacter
+{
+   lexer_ellipsis      = LEXER_OPCODE( lexer_multicharacter, '.'),  // ...
+};
+
 //
 // Most operators are parsed into the following enums. Some operators like
 // sizeof or '(' are handled by the parser, and gain their precedence there.
@@ -221,7 +227,7 @@ enum lexer_operator
                                                                      lexer_integer_operator, ':'),
    lexer_comma        = LEXER_STDC_OPERATOR_OPCODE( 15, lexer_right, lexer_binary_operator |
                                                                      lexer_integer_operator, ','),
-   // '.' can start .012e+12, so multichar
+   // '.' can start .012e+12 and ... so multichar
    lexer_dot          = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter_start |
                                                                      lexer_binary_operator, '.'),  // assignment
    lexer_eq           = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter_start |
@@ -277,6 +283,7 @@ enum lexer_operator
    lexer_circonflex_eq       = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
                                                                             lexer_assignment,      'e'),  // assignment
    lexer_eq_eq               = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter |
+                                                                            lexer_integer_operator |
                                                                             lexer_comparison,      'f'),  // comparison
    lexer_exclamation_eq      = LEXER_STDC_OPERATOR_OPCODE(  7, lexer_left,  lexer_multicharacter |
                                                                             lexer_integer_operator |
@@ -563,6 +570,9 @@ static lexer_opcode_t   lexer_opcode_make( int precedence,
    return( LEXER_OPERATOR_OPCODE( precedence, lr, kind, value));
 }
 
+
+// used by cpp for ## concatenation, 0 means not a possible combinaitons
+lexer_opcode_t    lexer_opcode_concat( lexer_opcode_t a, lexer_opcode_t b);
 
 char     *lexer_state_c_string_description( enum lexer_state state);
 char     *lexer_error_c_string_description( enum lexer_error error);

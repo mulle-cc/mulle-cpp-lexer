@@ -108,6 +108,9 @@ static inline struct lexer_token   *lexer_next_token( struct lexer *l)
 }
 
 
+void   _lexer_trace_token( struct lexer *l, FILE *fp);
+
+
 static inline void   _lexer_ignore_until_cpp( struct lexer *l)
 {
    l->next_state = ignored;
@@ -267,6 +270,12 @@ static inline struct lexer_token   *_lexer_get_token( struct lexer *l)
 static inline struct lexer_rangearray  *_lexer_get_ranges( struct lexer *l)
 {
    return( &l->token.ranges);
+}
+
+
+static inline int   _lexer_is_single_byte( struct lexer *l)
+{
+   return( _lexer_token_is_single_byte( &l->token));
 }
 
 

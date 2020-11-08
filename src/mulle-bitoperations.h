@@ -83,7 +83,7 @@ static inline uintptr_t   _mulle_uintptr_contains_uint8_eq( uintptr_t v, uint8_t
 }
 
 
-static inline int   nulle_uintptr_contains_uint8_eq( uintptr_t v, uint8_t byte)
+static inline int   mulle_uintptr_contains_uint8_eq( uintptr_t v, uint8_t byte)
 {
    return( _mulle_uintptr_contains_uint8_eq( v, byte) != 0);
 }
