@@ -26,7 +26,7 @@ struct lexer_filecomposer
    struct mulle_structarray    tokens;
    struct mulle_structarray    hashes;
    struct mulle_structarray    newlines;
-   struct mulle_utf8_data      source;
+   struct mulle_utf8data      source;
    int                         type;
 };
 
@@ -40,7 +40,7 @@ static inline struct lexer_filecomposer *
 
 static inline void
    _lexer_filecomposer_init16( struct lexer_filecomposer *file,
-                               struct mulle_utf8_data source,
+                               struct mulle_utf8data source,
                                struct mulle_allocator *allocator)
 {
    size_t   large;
@@ -80,7 +80,7 @@ static inline void
 
 static inline void
    _lexer_filecomposer_init32( struct lexer_filecomposer *file,
-                               struct mulle_utf8_data source,
+                               struct mulle_utf8data source,
                                struct mulle_allocator *allocator)
 {
    size_t   large;
@@ -116,7 +116,7 @@ static inline void
 
 static inline void
    _lexer_filecomposer_init64( struct lexer_filecomposer *file,
-                               struct mulle_utf8_data source,
+                               struct mulle_utf8data source,
                                struct mulle_allocator *allocator)
 {
    size_t   large;
@@ -151,7 +151,7 @@ static inline void
 
 
 void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
-                                struct mulle_utf8_data source,
+                                struct mulle_utf8data source,
                                 int type,
                                 struct mulle_allocator *allocator);
 

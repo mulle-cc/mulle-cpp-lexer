@@ -522,7 +522,6 @@ unexpected_nl:
 }
 
 
-
 /*
    An identifier is the same as an identifier in C: any sequence of letters,
    digits, or underscores, which begins with a letter or underscore. Keywords
@@ -1349,12 +1348,12 @@ int   lexer_write( struct lexer *l, char *filename)
    struct lexer_filecomposer   composer;
    int                         type;
    int                         rval;
-   struct mulle_utf8_data      source;
+   struct mulle_utf8data      source;
 
    if( ! l)
       return( -1);
 
-   source = mulle_utf8_data_make( l->file_start, l->file_end - l->file_start);
+   source = mulle_utf8data_make( l->file_start, l->file_end - l->file_start);
    _lexer_filecomposer_init( &composer, source, 0, NULL);
    rval = lexer_filecomposer_loop( &composer, l);
    if( ! rval)

@@ -1,0 +1,49 @@
+C_COMMENT "/**/" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/* */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*  */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*   */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*    */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*     */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*      */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*       */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*        */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*         */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*          */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*           */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*            */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*             */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*              */" nl( 0)
+NEWLINE "
+"
+C_COMMENT "/*               */" nl( 0)
+NEWLINE "
+"
+EOF

@@ -217,7 +217,7 @@ static inline void   *_lexer_file_get_chars_end( struct lexer_file *f)
 }
 
 
-static inline struct mulle_utf8_data
+static inline struct mulle_utf8data
    _lexer_file_get_chars_data( struct lexer_file *f)
 {
    void      *start;
@@ -225,7 +225,7 @@ static inline struct mulle_utf8_data
 
    start = &((char *) f)[ f->header.chars_offset];
    len   = f->header.chars_size;
-   return( mulle_utf8_data_make( start, len));
+   return( mulle_utf8data_make( start, len));
 }
 
 

@@ -13,7 +13,7 @@
  *
  */
 void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
-                                struct mulle_utf8_data source,
+                                struct mulle_utf8data source,
                                 int type,  // mos
                                 struct mulle_allocator *allocator)
 {

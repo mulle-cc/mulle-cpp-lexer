@@ -81,7 +81,7 @@ struct lexer
 void   lexer_init( struct lexer *l, mulle_utf8_t *s, size_t length);
 
 static inline void   lexer_init_data( struct lexer *l,
-                                      struct mulle_utf8_data data)
+                                      struct mulle_utf8data data)
 {
    lexer_init( l, data.characters, data.length);
 }
