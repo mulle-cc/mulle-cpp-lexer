@@ -12,42 +12,42 @@
 #ifdef W
 #undef W
 #endif
-#define W   whitespace
+#define W   lexer_whitespace
 
 #ifdef E
 #undef E
 #endif
-#define E   newline
+#define E   lexer_newline
 
 #ifdef I
 #undef I
 #endif
-#define I   identifier
+#define I   lexer_identifier
 
 #ifdef S
 #undef S
 #endif
-#define S   string
+#define S   lexer_string
 
 #ifdef C
 #undef C
 #endif
-#define C   characters
+#define C   lexer_characters
 
 #ifdef N
 #undef N
 #endif
-#define N   number
+#define N   lexer_number
 
 lexer_opcode_t       lexer_ascii_to_opcode[ 256] =
 {
-   /* unprintables - sans whitespace */
+   /* unprintables - sans lexer_whitespace */
    lexer_null, lexer_soh, lexer_stx,  lexer_etx, lexer_eot, lexer_enq, lexer_ack, lexer_bell,
    lexer_backspace, W, E, W,  W, E, lexer_so, lexer_si,
    lexer_dle, lexer_dc1, lexer_dc2, lexer_dc3, lexer_dc4, lexer_nak, lexer_syn, lexer_etb,
    lexer_can, lexer_em,  lexer_sub, lexer_esc, lexer_fs , lexer_gs,  lexer_rs,  lexer_us,
 
-   /* operators sans whitespace and quotes */
+   /* operators sans lexer_whitespace and quotes */
    //  040 sp   041  !   042  "   043  #   044  $   045  %   046  &   047  '
    W,  lexer_exclamation, S, lexer_hash, I, lexer_percent, lexer_ampersand,  C,
    //  050  (   051  )   052  *   053  +   054  ,   055  -   056  .   057  /
@@ -175,23 +175,23 @@ char  *lexer_state_c_string_description( enum lexer_state state)
 {
    switch( state)
    {
-   case unknown           : return( "UNKNOWN");
+   case lexer_unknown           : return( "UNKNOWN");
 
-   case whitespace        : return( "WHITESPACE");
-   case newline           : return( "NEWLINE");
-   case multiline_comment : return( "C_COMMENT");
-   case eol_comment       : return( "CPP_COMMENT");
-   case eof               : return( "EOF");
+   case lexer_whitespace        : return( "WHITESPACE");
+   case lexer_newline           : return( "NEWLINE");
+   case lexer_multiline_comment : return( "C_COMMENT");
+   case lexer_eol_comment       : return( "CPP_COMMENT");
+   case lexer_eof               : return( "EOF");
 
-   case identifier        : return( "IDENTIFIER");
-   case characters        : return( "CHARACTERS");
-   case string            : return( "STRING");
-   case lozenge_string    : return( "LOZENGE_STRING");
-   case number            : return( "NUMBER");
-   case integer           : return( "INTEGER");
+   case lexer_identifier        : return( "IDENTIFIER");
+   case lexer_characters        : return( "CHARACTERS");
+   case lexer_string            : return( "STRING");
+   case lexer_lozenge_string    : return( "LOZENGE_STRING");
+   case lexer_number            : return( "NUMBER");
+   case lexer_integer           : return( "INTEGER");
 
-   case cpp               : return( "PREPROCESS");
-   case ignored           : return( "IGNORED");
+   case lexer_cpp               : return( "PREPROCESS");
+   case lexer_ignored           : return( "IGNORED");
    }
    return( 0);
 }
@@ -201,11 +201,11 @@ char  *lexer_error_c_string_description( enum lexer_error state)
 {
    switch( state)
    {
-   case truncated_characters         : return( "TRUNCATED_CHARACTERS");
-   case truncated_string             : return( "TRUNCATED_STRING");
-   case truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
-   case misplaced_continuation       : return( "MISPLACED_CONTINUATION");
-   case zero_character               : return( "ZERO_CHARACTER");
+   case lexer_truncated_characters         : return( "TRUNCATED_CHARACTERS");
+   case lexer_truncated_string             : return( "TRUNCATED_STRING");
+   case lexer_truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
+   case lexer_misplaced_continuation       : return( "MISPLACED_CONTINUATION");
+   case lexer_zero_character               : return( "ZERO_CHARACTER");
    }
    return( 0);
 }
@@ -298,23 +298,23 @@ int   lexer_state_for_c_string( uint8_t *s)
 
    switch( s[ 1])
    {
-   case '_' : return( ! strncmp( (char *) s, "C_COMMENT", 9)    ? multiline_comment : -1);
-   case 'D' : return( ! strncmp( (char *) s, "IDENTIFIER", 10)  ? identifier : -1);
+   case '_' : return( ! strncmp( (char *) s, "C_COMMENT", 9)    ? lexer_multiline_comment : -1);
+   case 'D' : return( ! strncmp( (char *) s, "IDENTIFIER", 10)  ? lexer_identifier : -1);
    case 'H' :
       switch( s[ 0])
       {
       case 'C' :
-         return( ! strncmp( (char *) s, "CHARACTERS", 10)  ? characters : -1);
+         return( ! strncmp( (char *) s, "CHARACTERS", 10)  ? lexer_characters : -1);
       case 'W' :
-         return( ! strncmp( (char *) s, "WHITESPACE", 10)  ? whitespace : -1);
+         return( ! strncmp( (char *) s, "WHITESPACE", 10)  ? lexer_whitespace : -1);
       }
       break;
-   case 'N' : return( ! strncmp( (char *) s, "UNKNOWN", 7)      ? unknown : -1);
-   case 'O' : return( ! strncmp( (char *) s, "EOF", 3)          ? eof     : -1);
-   case 'R' : return( ! strncmp( (char *) s, "PREPROCESS", 10)  ? cpp     : -1);
-   case 'P' : return( ! strncmp( (char *) s, "CPP_COMMENT", 11) ? eol_comment : -1);
-   case 'T' : return( ! strncmp( (char *) s, "STRING", 6)       ? string  : -1);
-   case 'U' : return( ! strncmp( (char *) s, "NUMBER", 6)       ? number  : -1);
+   case 'N' : return( ! strncmp( (char *) s, "UNKNOWN", 7)      ? lexer_unknown : -1);
+   case 'O' : return( ! strncmp( (char *) s, "EOF", 3)          ? lexer_eof     : -1);
+   case 'R' : return( ! strncmp( (char *) s, "PREPROCESS", 10)  ? lexer_cpp     : -1);
+   case 'P' : return( ! strncmp( (char *) s, "CPP_COMMENT", 11) ? lexer_eol_comment : -1);
+   case 'T' : return( ! strncmp( (char *) s, "STRING", 6)       ? lexer_string  : -1);
+   case 'U' : return( ! strncmp( (char *) s, "NUMBER", 6)       ? lexer_number  : -1);
    }
    return( -1);
 }
@@ -327,11 +327,11 @@ int   lexer_error_for_c_string( uint8_t *s)
 
    switch( s[ 12])
    {
-   case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)  ? misplaced_continuation : -1);
-   case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)    ? truncated_characters : -1);
-   case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)        ? truncated_string     : -1);
-   case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)     ? truncated_multiline_comment : -1);
-   case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)          ? zero_character : -1);
+   case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)  ? lexer_misplaced_continuation : -1);
+   case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)    ? lexer_truncated_characters : -1);
+   case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)        ? lexer_truncated_string     : -1);
+   case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)     ? lexer_truncated_multiline_comment : -1);
+   case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)          ? lexer_zero_character : -1);
    }
    return( -1);
 }

@@ -13,7 +13,7 @@
 // that number minus 1.
 //
 // The only tokens that have extra_newlines but no continuation is
-// { multiline, ignored }.
+// { multiline, lexer_ignored }.
 // It therefore must remember the number of extra_newlines contained, all other
 // tokens don't.
 //
@@ -27,7 +27,7 @@ struct lexer_token
 {
    lexer_opcode_t            opcode;
    struct lexer_rangearray   ranges;
-   uintptr_t                 extra_newlines;  // only valid for ignored/multiline
+   uintptr_t                 extra_newlines;  // only valid for lexer_ignored/multiline
 };
 
 
@@ -37,7 +37,7 @@ static inline void   _lexer_token_init( struct lexer_token *t,
    _lexer_rangearray_init( &t->ranges, 256, allocator);
 
    t->extra_newlines = 0;
-   t->opcode   = unknown;
+   t->opcode   = lexer_unknown;
 }
 
 static inline void   _lexer_token_done( struct lexer_token *t)
@@ -102,7 +102,7 @@ static inline uintptr_t   _lexer_token_get_newlines( struct lexer_token *t)
 
 static inline lexer_opcode_t   lexer_token_get_opcode( struct lexer_token *t)
 {
-   return( t ? t->opcode : eof);
+   return( t ? t->opcode : lexer_eof);
 }
 
 static inline int   _lexer_token_is_space_or_eof( struct lexer_token *t)
@@ -241,7 +241,7 @@ static inline int  _lexer_token_is_single_byte( struct lexer_token *t)
 
 static inline  int  _lexer_token_is_eof( struct lexer_token *t)
 {
-   return( t->opcode == eof);
+   return( t->opcode == lexer_eof);
 }
 
 

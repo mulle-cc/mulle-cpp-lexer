@@ -27,7 +27,7 @@ typedef void   lexer_callback( void *, lexer_sel_t, struct lexer *);
 // An interesting EOL (non-hidden) for cpp(non-continuation) can only
 // be part of:
 //
-//    newline, eol_comment
+//    lexer_newline, lexer_eol_comment
 //
 // Multiline comment and all other tokens can contain extra_newlines as well.
 // These are hidden by continuation handling and are represented by the
@@ -113,13 +113,13 @@ void   _lexer_trace_token( struct lexer *l, FILE *fp);
 
 static inline void   _lexer_ignore_until_cpp( struct lexer *l)
 {
-   l->next_state = ignored;
+   l->next_state = lexer_ignored;
 }
 
 
 static inline void   _lexer_unignore_until_cpp( struct lexer *l)
 {
-   l->next_state = unknown;
+   l->next_state = lexer_unknown;
 }
 
 
@@ -311,7 +311,7 @@ static inline void   _lexer_set_userinfo( struct lexer *l, void *userinfo)
 // TODO: since lexer token is always the same, we
 static inline void   _lexer_perform_callback( struct lexer *l)
 {
-   assert( l->token.opcode != unknown);
+   assert( l->token.opcode != lexer_unknown);
    (*l->output)( l->output_self, l->output_sel, l);
 }
 

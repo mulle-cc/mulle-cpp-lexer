@@ -14,33 +14,33 @@
 //
 enum lexer_state
 {
-   unknown = 0,
+   lexer_unknown = 0,
 
    // space
-   whitespace,
-   newline,           // newline is interesting for cpp,so its a separate token
-   eol_comment,       // does not contain terminating newline
-   multiline_comment, // basically also whitespace for the sake of parsing
-   eof,               // like a zero sized whitespace ?
+   lexer_whitespace,
+   lexer_newline,           // lexer_newline is interesting for cpp,so its a separate token
+   lexer_eol_comment,       // does not contain terminating lexer_newline
+   lexer_multiline_comment, // basically also lexer_whitespace for the sake of parsing
+   lexer_eof,               // like a zero sized lexer_whitespace ?
 
    // "typed" tokens
-   identifier,
-   characters,
-   string,
-   lozenge_string,   // a <foo/x.h> string (must be enabled with a flag)
-   number,           // a cpp number
-   integer,          // a cpp number only containing [0-9]+
+   lexer_identifier,
+   lexer_characters,
+   lexer_string,
+   lexer_lozenge_string,   // a <foo/x.h> string (must be enabled with a flag)
+   lexer_number,           // a cpp number
+   lexer_integer,          // a cpp number only containing [0-9]+
 
    // '#'
-   cpp,              // Means a '#' identified as being on a line start
-   ignored          // ignored text until next 'cpp' (use for #if)
+   lexer_cpp,              // Means a '#' identified as being on a line start
+   lexer_ignored          // lexer_ignored text until next 'cpp' (use for #if)
 };
-#define n_lexer_states  (ignored - unknown + 1)
+#define n_lexer_states  (lexer_ignored - lexer_unknown + 1)
 
 
 static inline int   lexer_state_has_hash( enum lexer_state state)
 {
-   return( state == identifier);
+   return( state == lexer_identifier);
 }
 
 
@@ -53,13 +53,13 @@ static inline int   lexer_state_is_error( enum lexer_state state)
 
 enum lexer_error
 {
-   truncated_characters = 0x10,   // a '' constant preempted by <EOL> or <EOF>
-   truncated_string,              // a "" constant preempted by <EOL> or <EOF>
-   truncated_multiline_comment,   // a /**/  comment preempted by <EOF>
-   misplaced_continuation,        // a \<EOL><EOF>
-   zero_character                 // a \0 character anywhere
+   lexer_truncated_characters = 0x10,   // a '' constant preempted by <EOL> or <EOF>
+   lexer_truncated_string,              // a "" constant preempted by <EOL> or <EOF>
+   lexer_truncated_multiline_comment,   // a /**/  comment preempted by <EOF>
+   lexer_misplaced_continuation,        // a \<EOL><EOF>
+   lexer_zero_character                 // a \0 character anywhere
 };
-#define n_lexer_errors  (truncated_multiline_comment -  zero_character + 1)
+#define n_lexer_errors  (lexer_truncated_multiline_comment - lexer_zero_character + 1)
 
 
 //  a b c d  32 bit opcode
@@ -83,7 +83,7 @@ enum lexer_opcode_kind
 {
    lexer_state                = 0x00,   // state or error
    lexer_normal               = 0x01,   // '('
-   lexer_unprintable          = 0x02,   // ascii < 20 w/o whitespace a >= 127
+   lexer_unprintable          = 0x02,   // ascii < 20 w/o lexer_whitespace a >= 127
    lexer_nonascii             = 0x04,   // > 128
    lexer_unary_operator       = 0x08,   // ! ~ etc
    lexer_binary_operator      = 0x10,   // % && etc
@@ -134,7 +134,7 @@ enum lexer_opcode_kind
 //
 // enum lexer_character and enum lexer_operator are the exhaustive list of
 // ASCII characters that appear in the token stream. A character 'a' can not
-// appear on its own as it is parsed as an identifier (or as a string, comment)
+// appear on its own as it is parsed as an lexer_identifier (or as a string, comment)
 //
 //  00 nul   01 soh   02 stx   03 etx   04 eot   05 enq   06 ack   07 bel
 //  08 bs    09 ht    0a nl    0b vt    0c np    0d cr    0e so    0f si
@@ -400,49 +400,49 @@ static inline int   lexer_opcode_is_state_or_error( lexer_opcode_t  opcode)
 
 static inline int   lexer_opcode_is_newline( lexer_opcode_t  opcode)
 {
-   return( opcode == newline);
+   return( opcode == lexer_newline);
 }
 
 static inline int   lexer_opcode_is_identifier( lexer_opcode_t  opcode)
 {
-   return( opcode == identifier);
+   return( opcode == lexer_identifier);
 }
 
 
 static inline int   lexer_opcode_is_string( lexer_opcode_t  opcode)
 {
-   return( opcode == string);
+   return( opcode == lexer_string);
 }
 
 static inline int   lexer_opcode_is_number( lexer_opcode_t  opcode)
 {
-   return( opcode == number && opcode == integer);
+   return( opcode == lexer_number && opcode == lexer_integer);
 }
 
 static inline int   lexer_opcode_is_lozenge_string( lexer_opcode_t  opcode)
 {
-   return( opcode == lozenge_string);
+   return( opcode == lexer_lozenge_string);
 }
 
 static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
 {
-   return( opcode == eof);
+   return( opcode == lexer_eof);
 }
 
 static inline int   lexer_opcode_is_ignored_or_multiline_comment( lexer_opcode_t opcode)
 {
-   return( opcode == ignored || opcode == multiline_comment);
+   return( opcode == lexer_ignored || opcode == lexer_multiline_comment);
 }
 
 static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
 {
-   return( opcode >= whitespace && opcode < eof);
+   return( opcode >= lexer_whitespace && opcode < lexer_eof);
 }
 
 
 static inline int   lexer_opcode_is_space_or_eof( lexer_opcode_t  opcode)
 {
-   return( opcode >= whitespace && opcode <= eof);
+   return( opcode >= lexer_whitespace && opcode <= lexer_eof);
 }
 
 

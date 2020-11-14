@@ -7,17 +7,17 @@ are
 
 Token value              | Description
 -------------------------|--------------------
-`multiline_comment`      | A /* */ comment
-`eol_comment`            | A // comment
-`identifier`             | A type, variable, keyword
+`lexer_multiline_comment`      | A /* */ comment
+`lexer_eol_comment`            | A // comment
+`lexer_identifier`             | A type, variable, keyword
 `characters`             | A '' constant
 `string`                 | A "" string
 `number`                 | A floating point number
-`integer`                | An integral number
-`whitespace`             | A range of whitespace
-`newline`                | A newline ('\n', '\r', '\r''\n')
-`cpp`                    | A '#' in the first column after a newline
-`eof`                    | End of file has been reached
+`lexer_integer`                | An integral number
+`lexer_whitespace`             | A range of lexer_whitespace
+`lexer_newline`                | A lexer_newline ('\n', '\r', '\r''\n')
+`cpp`                    | A '#' in the first column after a lexer_newline
+`lexer_eof`                    | End of file has been reached
 Multicharacter Operators | Like '<<'
 Characters               | Anything else like ','
 
@@ -96,7 +96,7 @@ struct lexer_token
 {
    lexer_opcode_t            opcode;
    struct lexer_rangearray   ranges;
-   uintptr_t                 extra_newlines;  // only valid for ignored/multiline
+   uintptr_t                 extra_newlines;  // only valid for lexer_ignored/multiline
 };
 ```
 

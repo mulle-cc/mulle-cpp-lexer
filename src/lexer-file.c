@@ -32,7 +32,7 @@ void   _lexer_fileheader_init( struct lexer_fileheader *header,
    header->ranges_size     = _mulle_structarray_get_used_as_length( &composer->ranges);
    header->ranges_offset   = sizeof( struct lexer_fileheader);
 
-   // at least an eof token must be in there
+   // at least an lexer_eof token must be in there
    assert( header->ranges_size);
 
    header->tokens_size     = _mulle_structarray_get_used_as_length( &composer->tokens);
@@ -165,7 +165,7 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = eof;
+      l->token.opcode         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -255,7 +255,7 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = eof;
+      l->token.opcode         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -346,7 +346,7 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = eof;
+      l->token.opcode         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }

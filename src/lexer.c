@@ -8,6 +8,62 @@
 #include "mulle-c-escapes.h"
 
 
+static inline int   lexer_peek_characters_ignoring_continuations( struct lexer *l,
+                                                                  int *buf,
+                                                                  int n)
+{
+   uint8_t   *s;
+   int       *dst;
+   int       *sentinel;
+   int       c;
+   int       used;
+
+   assert( n);
+
+   dst      = buf;
+   sentinel = &buf[ n];
+   for( s = l->s_curr; s < l->file_end;)
+   {
+      c = *s++;
+      if( c != '\\')
+      {
+         *dst++ = c;
+         if( dst == sentinel)
+            break;
+         continue;
+      }
+
+      if( s >= l->file_end)
+         break;
+      c = *s++;
+
+      if( c == '\r')
+      {
+         if( s < l->file_end)
+            if( *s == '\n')
+               s++;
+         continue;
+      }
+
+      if( c == '\n')
+         continue;
+
+      *dst++ = '\\';
+      if( dst == sentinel)
+         break;
+      *dst++ = c;
+      if( dst == sentinel)
+         break;
+   }
+
+   used = (int) (dst - buf);
+   while( dst < sentinel)
+      *dst++ = 0;
+   return( used);
+}
+
+
+
 //
 // l has parsed `c` and is now past it already
 //
@@ -29,7 +85,7 @@ static inline void   lexer_cr_lf_slow( struct lexer *l, int c)
 
 
 //
-// used by ignored and multiline
+// used by lexer_ignored and multiline
 //
 static inline void   lexer_cr_lf_slow_extra( struct lexer *l, int c)
 {
@@ -90,7 +146,7 @@ static enum parse_continuation_result
       case '\t' :
       case '\0' :
       case ' '  :
-         // backslash and newline separated by space
+         // backslash and lexer_newline separated by space
          // ignore space, but could warn
          continue;
       }
@@ -137,12 +193,12 @@ slow:
          case '\r' :
          case '\n' :
             --l->s_curr;
-            return( whitespace);
+            return( lexer_whitespace);
          }
       }
 
       if( l->s_curr == l->file_end)
-         return( eof);
+         return( lexer_eof);
 
       lexer_go_fast( l, l->s_curr);
 
@@ -202,15 +258,15 @@ slow:
             if( l->s_curr < l->file_end && *l->s_curr == '/')
             {
                ++l->s_curr;
-               return( unknown);
+               return( lexer_unknown);
             }
          }
       }
 
       if( l->s_curr == l->file_end)
       {
-         l->token.opcode = truncated_multiline_comment;
-         return( eof);
+         l->token.opcode = lexer_truncated_multiline_comment;
+         return( lexer_eof);
       }
 
       lexer_go_fast( l, l->s_curr);
@@ -278,8 +334,8 @@ slow:
             if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
             {
                /* special line for cpp */
-               l->token.opcode = cpp;
-               return( ignored);  // cpp will have to reset this
+               l->token.opcode = lexer_cpp;
+               return( lexer_ignored);  // cpp will have to reset this
             }
 
          case '\r' :
@@ -289,7 +345,7 @@ slow:
       }
 
       if( l->s_curr == l->file_end)
-         return( eof);
+         return( lexer_eof);
 
       lexer_go_fast( l, l->s_curr);
 
@@ -357,12 +413,12 @@ static enum lexer_state   grab_multiline_comment_slow( struct lexer *l)
          if( c == '/')
          {
             ++l->s_curr;
-            return( unknown);
+            return( lexer_unknown);
          }
       }
    }
    // if we reach here, the comment wasn't closed
-   return( eof);
+   return( lexer_eof);
 }
 #endif
 
@@ -376,7 +432,7 @@ static enum lexer_state   grab_characters_slow( struct lexer *l)
    int                                d;
    enum mulle_escape_character_type   escape_type;
 
-   assert( l->token.opcode == characters);
+   assert( l->token.opcode == lexer_characters);
    assert( l->s_curr[ 0] == '\'');
    l->s_curr += 1;
 
@@ -408,17 +464,17 @@ static enum lexer_state   grab_characters_slow( struct lexer *l)
          break;
 
       case '\'' :
-         return( unknown);
+         return( lexer_unknown);
       }
    }
 
-   l->token.opcode = truncated_characters;
-   return( eof);
+   l->token.opcode = lexer_truncated_characters;
+   return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.opcode = truncated_characters;
-   return( unknown);
+   l->token.opcode = lexer_truncated_characters;
+   return( lexer_unknown);
 }
 
 
@@ -440,7 +496,7 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
    int   c;
    int   d;
 
-   assert( l->token.opcode == string);
+   assert( l->token.opcode == lexer_string);
    assert( l->s_curr[ 0] == '"');
    l->s_curr += 1;
 
@@ -474,17 +530,17 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
          break;
 
       case '"' :
-         return( unknown);
+         return( lexer_unknown);
       }
    }
 
-   l->token.opcode = truncated_string;
-   return( eof);
+   l->token.opcode = lexer_truncated_string;
+   return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.opcode = truncated_string;
-   return( unknown);
+   l->token.opcode = lexer_truncated_string;
+   return( lexer_unknown);
 }
 
 
@@ -493,7 +549,7 @@ static enum lexer_state   grab_lozenge_string_slow( struct lexer *l)
    int   c;
    int   d;
 
-   assert( l->token.opcode == lozenge_string);
+   assert( l->token.opcode == lexer_lozenge_string);
    assert( l->s_curr[ 0] == '<');
    l->s_curr += 1;
 
@@ -508,26 +564,26 @@ static enum lexer_state   grab_lozenge_string_slow( struct lexer *l)
          goto unexpected_nl;
 
       case '>' :
-         return( unknown);
+         return( lexer_unknown);
       }
    }
 
-   l->token.opcode = truncated_string;
-   return( eof);
+   l->token.opcode = lexer_truncated_string;
+   return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.opcode = truncated_string;
-   return( unknown);
+   l->token.opcode = lexer_truncated_string;
+   return( lexer_unknown);
 }
 
 
 /*
-   An identifier is the same as an identifier in C: any sequence of letters,
+   An lexer_identifier is the same as an lexer_identifier in C: any sequence of letters,
    digits, or underscores, which begins with a letter or underscore. Keywords
    of C have no significance to the preprocessor; they are ordinary
    identifiers. You can define a macro whose name is a keyword, for instance.
-   The only identifier which can be considered a preprocessing keyword is
+   The only lexer_identifier which can be considered a preprocessing keyword is
    "defined".
    In the 1999 C standard, identifiers may contain letters which are not part
    of the “basic source character set”, at the implementation’s discretion
@@ -568,7 +624,7 @@ unexpected_nl:
 #endif
 #define A   3
 
-// other identifier starter characters (not a-z A-Z)
+// other lexer_identifier starter characters (not a-z A-Z)
 #ifdef S
 # undef S
 #endif
@@ -649,7 +705,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    int   cclass;
 
    assert( is_identifier_starter_characterclass( l->s_curr[ 0]));
-   assert( l->token.opcode == identifier);
+   assert( l->token.opcode == lexer_identifier);
 
    l->hash = _mulle_fnv1a_init();
    while( l->s_curr < l->file_end)
@@ -669,9 +725,9 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
          --l->s_curr;
          switch( cclass)
          {
-         case 'W' : return( whitespace);
-         case 'E' : return( newline);
-         default  : return( unknown);
+         case 'W' : return( lexer_whitespace);
+         case 'E' : return( lexer_newline);
+         default  : return( lexer_unknown);
          }
       }
 
@@ -679,16 +735,16 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
       if( parse_continuation_slow( l) == did_parse_continuation)
          continue;
 
-      --l->s_curr; // got to be unknown then
-      return( unknown);
+      --l->s_curr; // got to be lexer_unknown then
+      return( lexer_unknown);
    }
-   return( eof);
+   return( lexer_eof);
 }
 
 
 /*
    A preprocessing number has a rather bizarre definition. The category
-   includes all the normal integer and floating point constants one expects
+   includes all the normal lexer_integer and floating point constants one expects
    of C, but also a number of other things one might not initially recognize
    as a number. Formally, preprocessing numbers begin with an optional period,
    a required decimal digit, and then continue with any sequence of letters,
@@ -704,10 +760,10 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
    lexer_opcode_t   opcode;
 
    assert( l->s_curr[ 0] == '.' || (l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9'));
-   assert( l->token.opcode == number);
+   assert( l->token.opcode == lexer_number);
 
    if( l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9')
-      l->token.opcode = integer;
+      l->token.opcode = lexer_integer;
 
    while( l->s_curr < l->file_end)
    {
@@ -719,12 +775,12 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
       case '\f' :
       case '\t' :
          --l->s_curr;
-         return( whitespace);
+         return( lexer_whitespace);
 
       case '\r' :
       case '\n' :
          --l->s_curr;
-         return( newline);
+         return( lexer_newline);
 
       case 'e' :
       case 'E' :
@@ -733,19 +789,19 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
          d = lexer_peek_slow( l);
          if( d == '-' || d == '+')
             ++l->s_curr;
-         l->token.opcode = number;
+         l->token.opcode = lexer_number;
          break;
 
       case '.' :
       case '_' :  // ????
-         l->token.opcode = number;
+         l->token.opcode = lexer_number;
          break;
 
       case '\\' :
          if( parse_continuation_slow( l) == did_parse_continuation)
             continue;
          --l->s_curr;
-         return( unknown);
+         return( lexer_unknown);
 
       case '0' :
       case '1' :
@@ -770,10 +826,10 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
 
          --l->s_curr;
          opcode = lexer_opcode_for_character( c);
-         return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
+         return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : lexer_unknown);
       }
    }
-   return( eof);
+   return( lexer_eof);
 }
 
 
@@ -799,9 +855,9 @@ static enum lexer_state   grab_newline_slow( struct lexer *l)
 
       --l->s_curr;
       opcode = lexer_opcode_for_character( c);
-      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
+      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : lexer_unknown);
    }
-   return( eof);
+   return( lexer_eof);
 }
 
 
@@ -828,9 +884,9 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
 
       --l->s_curr;
       opcode = lexer_opcode_for_character( c);
-      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
+      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : lexer_unknown);
    }
-   return( eof);
+   return( lexer_eof);
 }
 
 
@@ -855,7 +911,7 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
          if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
          {
             l->s_curr--;
-            return( cpp);  // cpp will have to reset this
+            return( lexer_cpp);  // cpp will have to reset this
          }
          break;
 //      case '\\' :
@@ -863,26 +919,237 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
 //            continue;
       }
    }
-   return( eof);
+   return( lexer_eof);
 }
 
 
 #pragma mark - always slow grabbers
 
 
-// continue to return eof forever
+// continue to return lexer_eof forever
 static enum lexer_state   reached_eof( struct lexer *l)
 {
-   l->token.opcode   = eof;
+   l->token.opcode   = lexer_eof;
    l->token.extra_newlines = 1;  // implicit, good thing ??
 
       // useful for lexer_loop
    if( _lexer_does_longjmp_on_eof( l))
       longjmp( l->env, 2);  // -> 0
 
-   return( eof);
+   return( lexer_eof);
 }
 
+
+
+
+static lexer_opcode_t   lexer_opcode_for_multicharacters( lexer_opcode_t opcode,
+                                                          int *peeked,
+                                                          int n,
+                                                          int *used)
+{
+   int   d;
+   int   e;
+
+   assert( n >= 1);
+
+   d = peeked[ 0];
+   switch( opcode)
+   {
+#ifdef DEBUG
+      default :
+         abort();
+#endif
+   case lexer_dot  :
+      if( d >= '0' && d <= '9')
+      {
+         *used = 0;
+         return( lexer_number);
+      }
+
+      if( n >= 2)
+      {
+         e = peeked[ 1];
+         if( d == '.' && e == '.')
+         {
+            *used = 2;
+            return( lexer_ellipsis);
+         }
+      }
+      break;
+
+   case lexer_slash :  // and for /*   /=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_slash_eq);
+      }
+
+      if( d == '/')
+      {
+         *used = 0;
+         return( lexer_eol_comment);
+      }
+
+      if( d == '*')
+      {
+         *used = 0;
+         return( lexer_multiline_comment);
+      }
+      break;
+
+   case lexer_minus :  // and for --, -=, ->
+      switch( d)
+      {
+      case '-' :
+         *used = 1;
+         return( lexer_minus_minus);
+
+      case '=' :
+         *used = 1;
+         return( lexer_minus_eq);
+
+      case '>' :
+         *used = 1;
+         return( lexer_minus_gt);
+      }
+      break;
+
+   case lexer_plus :       // and for ++, +=
+      switch( d)
+      {
+      case '+' :
+         *used = 1;
+         return( lexer_plus_plus);
+
+      case '=' :
+         *used = 1;
+         return( lexer_plus_eq);
+      }
+      break;
+
+   case lexer_ampersand :  // and for &&, &=
+      switch( d)
+      {
+      case '&' :
+         *used = 1;
+         return( lexer_ampersand_ampersand);
+
+      case '=' :
+         *used = 1;
+         return( lexer_ampersand_eq);
+      }
+      break;
+
+   case lexer_bar :        // and for ||, |=
+      switch( d)
+      {
+      case '|' :
+         *used = 1;
+         return( lexer_bar_bar);
+
+      case '=' :
+         *used = 1;
+         return( lexer_bar_eq);
+      }
+      break;
+
+   case lexer_star :        // and for *=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_star_eq);
+      }
+      break;
+
+   case lexer_percent :   // and for %=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_percent_eq);
+      }
+      break;
+
+   case lexer_circonflex :   // and for ^=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_circonflex_eq);
+      }
+      break;
+
+   case lexer_exclamation :   // and for !=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_exclamation_eq);
+      }
+      break;
+
+   case lexer_eq :   // and for ==
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_eq_eq);
+      }
+      break;
+
+   case lexer_lt :   // and for >=, >>, >>=
+      if( d == '=')
+      {  // comparisons with '=' use 'E' instead
+         *used = 1;
+         return( lexer_lt_eq);
+      }
+
+      if( d == '<')
+      {
+         if( n >= 2)
+         {
+            e = peeked[ 1];
+            if( e == '=')
+            {
+               *used = 2;
+               return( lexer_lt_lt_eq);
+            }
+         }
+         *used = 1;
+         return( lexer_lt_lt);
+      }
+      break;
+
+   case lexer_gt :   // and for >=, >>, >>=
+      if( d == '=')
+      {
+         *used = 1;
+         return( lexer_gt_eq);
+      }
+      if( d == '>')
+      {
+         if( n >= 2)
+         {
+            e = peeked[ 1];
+            if( e == '=')
+            {
+               *used = 2;
+               return( lexer_gt_gt_eq);
+            }
+         }
+         *used = 1;
+         return( lexer_gt_gt);
+      }
+      break;
+
+   case lexer_hash :  // and for ##
+      if( d == '#')
+      {
+         *used = 1;
+         return( lexer_hash_hash);
+      }
+      break;
+   }
+
+   *used = 0;
+   return( opcode);
+}
 
 
 //
@@ -894,6 +1161,10 @@ static enum lexer_state   grab_unknown( struct lexer *l)
    int               d;
    uint8_t           *preceeding;
    lexer_opcode_t    opcode;
+   int               peeked[ 3];
+   int               i;
+   int               n;
+   int               used;
 
    while( l->s_curr < l->file_end)
    {
@@ -905,9 +1176,9 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       if( lexer_opcode_is_state( opcode))
       {
          // the states possible are
-         //    newline
-         //    whitespace
-         //    identifier
+         //    lexer_newline
+         //    lexer_whitespace
+         //    lexer_identifier
          //    string
          //    characters
          //    number
@@ -921,11 +1192,13 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          switch( parse_continuation_slow( l))
          {
          case eof_continuation :
-            l->token.opcode = misplaced_continuation;
-            return( eof);
+            l->token.opcode = lexer_misplaced_continuation;
+            return( lexer_eof);
+
          case just_a_backslash :
             l->token.opcode = opcode;
-            return( unknown);
+            return( lexer_unknown);
+
          case did_parse_continuation :
             continue;
          }
@@ -937,252 +1210,83 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       {
          // don't know what the next is, so don't bother
          l->token.opcode = opcode;
-         return( unknown);
+         return( lexer_unknown);
+      }
+
+      // this is used for #include <foo.h>, where the '<' is a string
+      // opener. In the long run, it might be better to kill this and
+      // make lozenge parsing part of cpp..
+      if( opcode == lexer_lt && l->parses_lozenge_string)
+      {
+         l->token.opcode = lexer_lozenge_string;
+         --l->s_curr;
+         return( (*l->functions[ l->token.opcode])( l));
       }
 
       // multicharacter
-      // BUG: does not check for continuation so <\n<<= will not be properly
-      //      detected
-      d = lexer_peek_slow( l);
-      switch( opcode)
+      // these can have continuations, we peek two characters ahead but
+      // don't do continuations as of yet
+      n  = lexer_peek_characters_ignoring_continuations( l, peeked, 2);
+
+      //
+      // with our "up to" 2 peeked characters (can be 0), we figure out
+      // what opcode we got. Used are the peeked character being used.
+      //
+      if( ! n)
       {
-#ifdef DEBUG
-      default :
-         abort();
-#endif
-      case lexer_dot  :
-         if( d >= '0' && d <= '9')
-         {
-            l->token.opcode = (enum lexer_state) number;
-            --l->s_curr;
-            return( (*l->functions[ l->token.opcode])( l));
-         }
+         l->token.opcode = opcode;
+         return( lexer_unknown);  // isn't eof for sure ?
+      }
 
-         if( d == '.')
-         {
-            ++l->s_curr;
-            d = lexer_peek_slow( l);
-            if( d == '.')
-            {
-               l->token.opcode = lexer_ellipsis;
-               ++l->s_curr;
-               return( unknown);
-            }
-            --l->s_curr;  // just a dot
-            d = '.';
-         }
-         break;
+      l->token.opcode = lexer_opcode_for_multicharacters( opcode, peeked, n, &used);
+      if( lexer_opcode_is_state( l->token.opcode))
+      {
+         --l->s_curr;
+         return( (*l->functions[ l->token.opcode])( l));
+      }
 
-      case lexer_slash :  // and for /*   /=
-         if( d == '=')
-         {
-            ++l->s_curr;
-            l->token.opcode = lexer_slash_eq;
-            return( unknown);
-         }
-
-         if( d == '/')
-         {
-            --l->s_curr;
-            l->token.opcode = (enum lexer_state) eol_comment;
-            return( (*l->functions[ l->token.opcode])( l));
-         }
-
-         if( d == '*')
-         {
-            --l->s_curr;
-            l->token.opcode = (enum lexer_state) multiline_comment;
-            return( (*l->functions[ l->token.opcode])( l));
-         }
-         break;
-
-      case lexer_minus :  // and for --, -=, ->
-         switch( d)
-         {
-         case '-' :
-            l->token.opcode = lexer_minus_minus;
-            ++l->s_curr;
-            return( unknown);
-
-         case '=' :
-            l->token.opcode = lexer_minus_eq;
-            ++l->s_curr;
-            return( unknown);
-
-         case '>' :
-            l->token.opcode = lexer_minus_gt;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_plus :       // and for ++, +=
-         switch( d)
-         {
-         case '+' :
-            l->token.opcode = lexer_plus_plus;
-            ++l->s_curr;
-            return( unknown);
-
-         case '=' :
-            l->token.opcode = lexer_plus_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_ampersand :  // and for &&, &=
-         switch( d)
-         {
-         case '&' :
-            l->token.opcode = lexer_ampersand_ampersand;
-            ++l->s_curr;
-            return( unknown);
-
-         case '=' :
-            l->token.opcode = lexer_ampersand_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_bar :        // and for ||, |=
-         switch( d)
-         {
-         case '|' :
-            l->token.opcode = lexer_bar_bar;
-            ++l->s_curr;
-            return( unknown);
-
-         case '=' :
-            l->token.opcode = lexer_bar;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_star :        // and for *=
-         if( d == '=')
-         {
-            l->token.opcode = lexer_star_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_percent :   // and for %=
-         if( d == '=')
-         {
-            l->token.opcode = lexer_percent_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_circonflex :   // and for ^=
-         if( d == '=')
-         {
-            l->token.opcode = lexer_circonflex_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_exclamation :   // and for !=
-         if( d == '=')
-         {
-            l->token.opcode = lexer_exclamation_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_eq :   // and for ==
-         if( d == '=')
-         {
-            l->token.opcode = lexer_eq_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         break;
-
-      case lexer_lt :   // and for >=, >>, >>=
-         // this is used for #include <foo.h>, where the '<' is a string
-         // opener
-         if( l->parses_lozenge_string)
-         {
-            --l->s_curr;
-            l->token.opcode = (enum lexer_state) lozenge_string;
-            return( (*l->functions[ l->token.opcode])( l));
-         }
-
-         if( d == '=')
-         {  // comparisons with '=' use 'E' instead
-            l->token.opcode = lexer_lt_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-
-         if( d == '<')
-         {
-            ++l->s_curr;
-            d = lexer_peek_slow( l);
-            if( d == '=')
-            {
-               l->token.opcode = lexer_lt_lt_eq;
-               ++l->s_curr;
-               return( unknown);
-            }
-            l->token.opcode = lexer_lt_lt;
-            return( unknown);
-         }
-         break;
-
-      case lexer_gt :   // and for >=, >>, >>=
-         if( d == '=')
-         {  // comparisons with '=' use 'E' instead
-            l->token.opcode = lexer_gt_eq;
-            ++l->s_curr;
-            return( unknown);
-         }
-         if( d == '>')
-         {
-            ++l->s_curr;
-            d = lexer_peek_slow( l);
-            if( d == '=')
-            {
-               l->token.opcode = lexer_gt_gt_eq;
-               ++l->s_curr;
-               return( unknown);
-            }
-            l->token.opcode = lexer_gt_gt;
-            return( unknown);
-         }
-         break;
-
-      case lexer_hash :  // and for ##
-         if( d == c)
-         {
-            l->token.opcode = lexer_hash_hash;
-            ++l->s_curr;
-            return( unknown);
-         }
-
+      /* starting line with '#' is special line for cpp */
+      if( l->token.opcode == lexer_hash)
+      {
          preceeding = &l->s_curr[ -2];
          if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
          {
-            /* special line for cpp */
-            l->token.opcode = cpp;
-            return( unknown);
+            l->token.opcode = lexer_cpp;
          }
-         break;
       }
+
       //
-      // its a random token single byte token or a single operator
+      // actually consume the peeked characters to build up the lexer_ranges
+      // for the token
       //
-      l->token.opcode = opcode;
-      opcode = lexer_opcode_for_character( d);
-      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : unknown);
+      for( i = 0; i < used;)
+      {
+         c = *l->s_curr++;
+         if( c == '\\')
+         {
+            switch( parse_continuation_slow( l))
+            {
+            case eof_continuation :
+               l->token.opcode = lexer_misplaced_continuation;
+               return( lexer_eof);
+            case just_a_backslash :
+               l->token.opcode = opcode;
+               return( lexer_unknown);
+            case did_parse_continuation :
+               continue;
+            }
+         }
+         i++;
+      }
+
+      //
+      // Exploit a peeked ahead character if present
+      //
+      if( used >= n)
+         return( lexer_unknown);
+
+      opcode = lexer_opcode_for_character( peeked[ used]);
+      return( lexer_opcode_is_state( opcode) ? (enum lexer_state) opcode : lexer_unknown);
    }
 
    return( reached_eof( l));
@@ -1209,7 +1313,7 @@ struct lexer_token   *_lexer_next( struct lexer *l)
 {
    l->token.opcode = l->next_state;
    _lexer_token_start( &l->token, l->s_curr);
-   assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
+   assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
    l->next_state = (*l->functions[ l->token.opcode])( l);
    _lexer_token_end( &l->token, l->s_curr);
    l->line += l->token.extra_newlines;
@@ -1239,7 +1343,7 @@ int   lexer_loop( struct lexer *l)
       return( 0);
 
    _lexer_set_longjmp_on_eof( l, 1);
-   // run until we hit eof or fatal
+   // run until we hit lexer_eof or fatal
    rval = setjmp( l->env);
    if( rval)
    {
@@ -1258,13 +1362,13 @@ int   lexer_loop( struct lexer *l)
    // ---
    // like this:
    //
-   // unknown -> string
-   // 0-0 (ignored) (as its empty)
-   // string -> unknown
+   // lexer_unknown -> string
+   // 0-0 (lexer_ignored) (as its empty)
+   // string -> lexer_unknown
    // 0-4
-   // unknown -> eol_comment
+   // lexer_unknown -> lexer_eol_comment
    // 5-6
-   // eol_comment -> unknown
+   // lexer_eol_comment -> lexer_unknown
    // 6-9
    //
 
@@ -1272,7 +1376,7 @@ int   lexer_loop( struct lexer *l)
    {
       l->token.opcode = l->next_state;
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
+      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
       l->next_state = (*l->functions[ l->token.opcode])( l);
       _lexer_token_end( &l->token, l->s_curr);
       l->line += l->token.extra_newlines;
@@ -1309,22 +1413,22 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    if( length)
       l->line = 1;
 
-   l->next_state                    = unknown;
+   l->next_state                          = lexer_unknown;
 
-   l->functions[ unknown]           = grab_unknown;
-   l->functions[ multiline_comment] = grab_multiline_comment;
-   l->functions[ eol_comment]       = grab_eol_comment;
-   l->functions[ ignored]           = grab_ignored;
-   l->functions[ identifier]        = grab_identifier_slow;
-   l->functions[ characters]        = grab_characters_slow;
-   l->functions[ string]            = grab_string_slow;
-   l->functions[ lozenge_string]    = grab_lozenge_string_slow;
-   l->functions[ number]            = grab_number_slow;
-   l->functions[ integer]           = grab_number_slow;  // sic, not really used
-   l->functions[ whitespace]        = grab_whitespace_slow;
-   l->functions[ newline]           = grab_newline_slow;
-   l->functions[ cpp]               = grab_unknown;
-   l->functions[ eof]               = reached_eof;
+   l->functions[ lexer_unknown]           = grab_unknown;
+   l->functions[ lexer_multiline_comment] = grab_multiline_comment;
+   l->functions[ lexer_eol_comment]       = grab_eol_comment;
+   l->functions[ lexer_ignored]           = grab_ignored;
+   l->functions[ lexer_identifier]        = grab_identifier_slow;
+   l->functions[ lexer_characters]        = grab_characters_slow;
+   l->functions[ lexer_string]            = grab_string_slow;
+   l->functions[ lexer_lozenge_string]    = grab_lozenge_string_slow;
+   l->functions[ lexer_number]            = grab_number_slow;
+   l->functions[ lexer_integer]           = grab_number_slow;  // sic, not really used
+   l->functions[ lexer_whitespace]        = grab_whitespace_slow;
+   l->functions[ lexer_newline]           = grab_newline_slow;
+   l->functions[ lexer_cpp]               = grab_unknown;
+   l->functions[ lexer_eof]               = reached_eof;
 
    l->longjmp_on_eof                = 0;
 
@@ -1378,7 +1482,7 @@ int   lexer_read( struct lexer *l, char *filename)
    if( ! file)
       return( -1);
 
-   // run until we hit eof or fatal
+   // run until we hit lexer_eof or fatal
    // fatal doesn't happen anymore though.
    rval = setjmp( l->env);
    if( rval)

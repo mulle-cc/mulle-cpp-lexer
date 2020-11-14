@@ -75,7 +75,7 @@ and everybody will be happy")
       endif()
 
       #
-      # symbol prefixes to export on Windows, ignored on other platforms
+      # symbol prefixes to export on Windows, lexer_ignored on other platforms
       #
       if( NOT STANDALONE_SYMBOL_PREFIXES)
 

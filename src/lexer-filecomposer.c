@@ -52,16 +52,16 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = unknown;
+   next_state = lexer_unknown;
 
    for(;;)
    {
       l->token.opcode = next_state;
-      if( next_state == eof)
+      if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
+      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
       next_state     = (*l->functions[ l->token.opcode])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
@@ -118,15 +118,15 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = unknown;
+   next_state = lexer_unknown;
    for(;;)
    {
       l->token.opcode = next_state;
-      if( next_state == eof)
+      if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
+      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
       next_state     = (*l->functions[ l->token.opcode])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
@@ -184,15 +184,15 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = unknown;
+   next_state = lexer_unknown;
    for(;;)
    {
       l->token.opcode = next_state;
-      if( next_state == eof)
+      if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= unknown && l->token.opcode < n_lexer_states);
+      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
       next_state     = (*l->functions[ l->token.opcode])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
@@ -250,7 +250,7 @@ int   lexer_filecomposer_loop( struct lexer_filecomposer *composer, struct lexer
       return( -1);
    }
 
-   // run until we hit eof or fatal
+   // run until we hit lexer_eof or fatal
    rval = setjmp( l->env);
    if( rval)
       return( rval - 2);

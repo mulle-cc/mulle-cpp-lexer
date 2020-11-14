@@ -1,0 +1,50 @@
+"<\
+" = {
+OPERATOR <
+ERROR MISPLACED_CONTINUATION
+EOF
+}
+"<\
+ " = {
+OPERATOR <
+WHITESPACE
+EOF
+}
+"<\
+<" = {
+OPERATOR <<
+EOF
+}
+"<\
+\
+" = {
+OPERATOR <
+ERROR MISPLACED_CONTINUATION
+EOF
+}
+"<\
+\
+ " = {
+OPERATOR <
+WHITESPACE
+EOF
+}
+"<\
+\
+<" = {
+OPERATOR <<
+EOF
+}
+"<\
+<\
+=" = {
+OPERATOR <<=
+EOF
+}
+"<\
+<\
+ " = {
+OPERATOR <<
+WHITESPACE
+EOF
+}

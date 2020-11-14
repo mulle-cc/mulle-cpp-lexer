@@ -21,13 +21,13 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
       sep = "\"";
       break;
 
-   case eof        :
+   case lexer_eof        :
       return( used);
 
-   case characters :
-   case string     :
-   case truncated_string     :
-   case truncated_characters :
+   case lexer_characters :
+   case lexer_string     :
+   case lexer_truncated_string     :
+   case lexer_truncated_characters :
       sep = "";
       break;
    }

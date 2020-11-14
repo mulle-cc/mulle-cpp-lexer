@@ -30,7 +30,7 @@ int   main( void)
 
       t = _lexer_get_token( &l);
    }
-   while( t->opcode != eof);
+   while( t->opcode != lexer_eof);
    lexer_done( &l);
 
    return( 0);

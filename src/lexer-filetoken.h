@@ -17,7 +17,7 @@
 // file_start. But are we ever going to do that ?
 //
 // TODO: Move extra_newlines into own storage array so we can fetch them if
-// opcode is ignored/multiline
+// opcode is lexer_ignored/multiline
 //
 struct lexer_filetoken64
 {
