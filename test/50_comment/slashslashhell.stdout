@@ -1,0 +1,13 @@
+CPP_COMMENT "// a"
+NEWLINE "
+"
+CPP_COMMENT "/" "/ b"
+NEWLINE "
+"
+CPP_COMMENT "" "// c"
+NEWLINE "
+"
+CPP_COMMENT "" "/" "/ d"
+NEWLINE "
+"
+EOF

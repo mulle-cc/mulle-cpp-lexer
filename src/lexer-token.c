@@ -4,7 +4,9 @@
 #include <stdio.h>
 
 
-size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, size_t length)
+size_t   lexer_token_c_string_description( struct lexer_token *t,
+                                           char *buf,
+                                           size_t length)
 {
    size_t                              used;
    size_t                              n;
@@ -18,6 +20,9 @@ size_t   lexer_token_c_string_description( struct lexer_token *t, char *buf, siz
    switch( t->opcode)
    {
    default         :
+      if( lexer_opcode_is_utf8( t->opcode))
+         return( used);
+
       sep = "\"";
       break;
 

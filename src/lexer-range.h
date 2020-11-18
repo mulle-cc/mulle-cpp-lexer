@@ -190,13 +190,18 @@ static inline uintptr_t
    return( total);
 }
 
-// assume continuations are rare
-static inline int
-   _lexer_rangearray_is_single_byte( struct lexer_rangearray *array)
-{
-   return( _lexer_rangearray_get_length( array) == 1);
-}
 
+static inline int
+   _lexer_rangearray_is_single_byte_no_continuations( struct lexer_rangearray *array)
+{
+   struct lexer_range   *range;
+
+   if( _lexer_rangearray_get_count( array) != 1)
+      return( 0);
+
+   range = _lexer_rangearray_get( array, 0);
+   return( _lexer_range_get_length( range) == 1);
+}
 
 
 static inline uintptr_t

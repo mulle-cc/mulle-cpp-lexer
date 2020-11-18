@@ -273,9 +273,9 @@ static inline struct lexer_rangearray  *_lexer_get_ranges( struct lexer *l)
 }
 
 
-static inline int   _lexer_is_single_byte( struct lexer *l)
+static inline int   _lexer_is_single_byte_no_continuations( struct lexer *l)
 {
-   return( _lexer_token_is_single_byte( &l->token));
+   return( _lexer_token_is_single_byte_no_continuations( &l->token));
 }
 
 

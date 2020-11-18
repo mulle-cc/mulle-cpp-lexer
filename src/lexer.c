@@ -170,19 +170,19 @@ static enum lexer_state   grab_eol_comment( struct lexer *l)
 {
    uint8_t        *sentinel;
    uint8_t        c;
+   uint8_t        *s;
    uintptr_t      r;
    unsigned int   i;
 
-   assert( l->s_curr[ 0] == '/');
-   assert( l->s_curr[ 1] == '/');
+   // can contain continuations, so we need to store it along with
+   // the text...
+   // here we have already parsed // with ot without continuations
 
-   l->s_curr += 2;
-   sentinel   = l->s_curr;
-
+   sentinel = l->s_curr;
    for(;;)
    {
 slow:
-      sentinel   = mulle_uintptr_next_aligned_pointer( sentinel);
+      sentinel = mulle_uintptr_next_aligned_pointer( sentinel);
       if( sentinel > l->file_end)
          sentinel = l->file_end;
       while( l->s_curr < sentinel)
@@ -192,8 +192,18 @@ slow:
          {
          case '\r' :
          case '\n' :
-            --l->s_curr;
-            return( lexer_whitespace);
+            if( l->s_curr[ -1] != '\\')  // continuation detection
+            {
+               --l->s_curr;
+               return( lexer_newline);
+            }
+
+            lexer_cr_lf_slow_extra( l, c);
+            if( l->s_curr == l->file_end)
+               return( lexer_eof); // or ?
+
+            _lexer_token_split( &l->token, s, l->s_curr);
+            goto slow;
          }
       }
 
@@ -227,12 +237,9 @@ static enum lexer_state   grab_multiline_comment( struct lexer *l)
    uintptr_t      r;
    unsigned int   i;
    unsigned int   j;
+   int            peeked;
 
-   assert( l->s_curr[ 0] == '/');
-   assert( l->s_curr[ 1] == '*');
-
-   l->s_curr += 2;
-   sentinel   = l->s_curr;
+   sentinel = l->s_curr;
 
    for(;;)
    {
@@ -255,11 +262,28 @@ slow:
             goto slow;
 
          case '*' :
-            if( l->s_curr < l->file_end && *l->s_curr == '/')
+            // continuations!! here we also need to check that some wily
+            // coder didn't write *\\n/
+            if( lexer_peek_characters_ignoring_continuations( l, &peeked, 1) == 1)
             {
-               ++l->s_curr;
+               if( peeked != '/')
+                  continue;
+
+               // matched '*/'  now dial up to '/' passing continuations
+               do
+               {
+                  c = *l->s_curr++; // read continuations up till '/'
+                  switch( c)
+                  {
+                  case '\r' :
+                  case '\n' :
+                     lexer_cr_lf_slow_extra( l, c); // this may advance s_curr past sentinel
+                  }
+               }
+               while( c != '/');
                return( lexer_unknown);
             }
+            // just a regular character it seems
          }
       }
 
@@ -290,6 +314,7 @@ slow:
             }
             break;
          }
+
          // here we know that there is no lf before '*'
          r = mulle_uintptr_contains_uint8_eq( *l->f_curr, '*');
          if( r)
@@ -389,38 +414,7 @@ slow:
 
 #pragma mark - slow grabbers
 
-#if 0 // keep around to gauge slow/fast difference
-static enum lexer_state   grab_multiline_comment_slow( struct lexer *l)
-{
-   int   c;
 
-   assert( l->s_curr[ 0] == '/');
-   assert( l->s_curr[ 1] == '*');
-
-   l->s_curr += 2;
-   while( l->s_curr < l->file_end)
-   {
-      c = *l->s_curr++;
-      switch( c)
-      {
-      case '\r' :
-      case '\n' :
-         lexer_cr_lf_slow( l, c);
-         break;
-
-      case '*' :
-         c = lexer_peek_slow( l);
-         if( c == '/')
-         {
-            ++l->s_curr;
-            return( lexer_unknown);
-         }
-      }
-   }
-   // if we reach here, the comment wasn't closed
-   return( lexer_eof);
-}
-#endif
 
 /*
  * Characters can contain continuations. Characters can not contain newlines
@@ -833,7 +827,9 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
 }
 
 
+//
 // can grab multiple consecutive extra_newlines
+//
 static enum lexer_state   grab_newline_slow( struct lexer *l)
 {
    int   c;
@@ -941,7 +937,8 @@ static enum lexer_state   reached_eof( struct lexer *l)
 
 
 
-
+// may return either an opcode or the following states
+// lexer_number, lexer_multiline_comment, lexer_eol_comment
 static lexer_opcode_t   lexer_opcode_for_multicharacters( lexer_opcode_t opcode,
                                                           int *peeked,
                                                           int n,
@@ -986,13 +983,13 @@ static lexer_opcode_t   lexer_opcode_for_multicharacters( lexer_opcode_t opcode,
 
       if( d == '/')
       {
-         *used = 0;
+         *used = 1;
          return( lexer_eol_comment);
       }
 
       if( d == '*')
       {
-         *used = 0;
+         *used = 1;
          return( lexer_multiline_comment);
       }
       break;
@@ -1160,6 +1157,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
    int               c;
    int               d;
    uint8_t           *preceeding;
+   uint8_t           *start;
    lexer_opcode_t    opcode;
    int               peeked[ 3];
    int               i;
@@ -1183,12 +1181,23 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          //    characters
          //    number
          l->token.opcode = (enum lexer_state) opcode;
+
+         // reset to start, which can have continuations (yay)
          return( (*l->functions[ l->token.opcode])( l));
       }
-      l->s_curr++;
 
-      if( opcode == lexer_backslash)
+      l->s_curr++;
+      // otherwise just pass through, unless it could be a multichar opcode
+      if( ! lexer_opcode_is_multicharacter_start( opcode))
       {
+         if( opcode != lexer_backslash)
+         {
+            // don't know what the next is, so don't bother
+            l->token.opcode = opcode;
+            return( lexer_unknown);
+         }
+
+         // continuations are pesky but rare
          switch( parse_continuation_slow( l))
          {
          case eof_continuation :
@@ -1199,18 +1208,11 @@ static enum lexer_state   grab_unknown( struct lexer *l)
             l->token.opcode = opcode;
             return( lexer_unknown);
 
+         default :
          case did_parse_continuation :
+            // whoa there, so we are parsing a continuation at the start
             continue;
          }
-         break;
-      }
-
-      // otherwise just pass through, unless it could be a multichar opcode
-      if( ! lexer_opcode_is_multicharacter_start( opcode))
-      {
-         // don't know what the next is, so don't bother
-         l->token.opcode = opcode;
-         return( lexer_unknown);
       }
 
       // this is used for #include <foo.h>, where the '<' is a string
@@ -1222,6 +1224,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          --l->s_curr;
          return( (*l->functions[ l->token.opcode])( l));
       }
+
 
       // multicharacter
       // these can have continuations, we peek two characters ahead but
@@ -1239,20 +1242,20 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       }
 
       l->token.opcode = lexer_opcode_for_multicharacters( opcode, peeked, n, &used);
-      if( lexer_opcode_is_state( l->token.opcode))
-      {
-         --l->s_curr;
-         return( (*l->functions[ l->token.opcode])( l));
-      }
 
       /* starting line with '#' is special line for cpp */
-      if( l->token.opcode == lexer_hash)
+      switch( l->token.opcode)
       {
+      // early exit for number is probably smart
+      case lexer_number :
+         --l->s_curr;   // number needs to parse from the start
+         return( (*l->functions[ lexer_number])( l));
+
+      case lexer_hash :
          preceeding = &l->s_curr[ -2];
          if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
-         {
             l->token.opcode = lexer_cpp;
-         }
+         return( lexer_unknown);
       }
 
       //
@@ -1278,6 +1281,13 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          }
          i++;
       }
+
+      //
+      // if the operator is a // or a /* we call the respective
+      // grabber routine, continuations being parsed already for us
+      //
+      if( lexer_opcode_is_state( l->token.opcode))
+         return( (*l->functions[ l->token.opcode])( l));
 
       //
       // Exploit a peeked ahead character if present

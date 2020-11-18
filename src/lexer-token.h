@@ -168,13 +168,18 @@ static inline struct lexer_range *
 }
 
 
-// used for continuation lines
+//
+// used for continuation lines. As a continuation also implies a linefeed
+// and we need to keep track of them for error messages, we can't optimize
+// empty ranges away.
+//
 static inline struct lexer_range *
    _lexer_token_split( struct lexer_token *t, mulle_utf8_t *s1, mulle_utf8_t *s2)
 {
    struct lexer_range   *range;
 
    range = _lexer_rangearray_get_last( &t->ranges);
+#if 0
    if( range->start == s1)
    {
       range->start = s2;
@@ -187,6 +192,7 @@ static inline struct lexer_range *
    // We allow start == s1 for <EOL>\<EOL>
    //
    assert( range->start < s1);
+#endif
    range->end   = s1;
 
    range        = _lexer_rangearray_reserve( &t->ranges);
@@ -201,14 +207,17 @@ static inline struct lexer_range *
    struct lexer_range   *range;
 
    range = _lexer_rangearray_get_last( &t->ranges);
+#if 0
    if( s != range->start)
    {
+#endif
       range->end = s;
       return( range);
+#if 0
    }
-
    _lexer_rangearray_remove_last( &t->ranges);
    return( lexer_rangearray_get_last( &t->ranges));
+#endif
 }
 
 
@@ -233,9 +242,9 @@ static inline int  _lexer_token_get_byte( struct lexer_token *t, unsigned int i)
 }
 
 
-static inline int  _lexer_token_is_single_byte( struct lexer_token *t)
+static inline int  _lexer_token_is_single_byte_no_continuations( struct lexer_token *t)
 {
-   return( _lexer_rangearray_is_single_byte( &t->ranges));
+   return( _lexer_rangearray_is_single_byte_no_continuations( &t->ranges));
 }
 
 

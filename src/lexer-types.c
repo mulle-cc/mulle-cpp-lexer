@@ -291,6 +291,86 @@ char  *lexer_multicharacter_c_string_description( enum lexer_multicharacter c)
 }
 
 
+//
+// each opcode has a number associated (cardinal number probably the terminus)
+// with it, which can be useful for lookup tables. You must not pass in a
+// state or error though
+//
+int   lexer_opcode_get_index( lexer_opcode_t opcode)
+{
+   assert( ! lexer_opcode_is_state_or_error( opcode));
+
+   // If the compiler doesn't binary search this, we are in trouble...
+   // As we know that "normal" values can't be in the ranges
+   // occupied by the A-Z a-z 0-9 and the used operators, we use those
+   // ranges for numbers
+
+   switch( opcode)
+   {
+   // syntax
+   case lexer_at                   : return( '@');
+   case lexer_backslash            : return( '\\');
+   case lexer_backtick             : return( '`');
+   case lexer_brace_l              : return( '{');
+   case lexer_brace_r              : return( '}');
+   case lexer_bracket_l            : return( '[');
+   case lexer_bracket_r            : return( ']');
+   case lexer_parenthesis_l        : return( '(');
+   case lexer_parenthesis_r        : return( ')');
+   case lexer_semicolon            : return( ';');
+
+   // operators
+   case lexer_ampersand            : return( '&');
+   case lexer_bar                  : return( '|');
+   case lexer_circonflex           : return( '^');
+   case lexer_colon                : return( ':');
+   case lexer_comma                : return( ',');
+   case lexer_dot                  : return( '.');
+   case lexer_eq                   : return( '=');
+   case lexer_gt                   : return( '>');
+   case lexer_hash                 : return( '#');
+   case lexer_lt                   : return( '<');
+   case lexer_minus                : return( '-');
+   case lexer_exclamation          : return( '!');
+   case lexer_percent              : return( '%');
+   case lexer_plus                 : return( '+');
+   case lexer_questionmark         : return( '?');
+   case lexer_slash                : return( '/');
+   case lexer_star                 : return( '*');
+   case lexer_tilde                : return( '~');
+
+   // multichar operators
+   case lexer_ampersand_ampersand  : return( 'A');
+   case lexer_ampersand_eq         : return( 'B');
+   case lexer_bar_bar              : return( 'C');
+   case lexer_bar_eq               : return( 'D');
+   case lexer_circonflex_eq        : return( 'E');
+   case lexer_eq_eq                : return( 'F');
+   case lexer_gt_eq                : return( 'G');
+   case lexer_gt_gt                : return( 'H');
+   case lexer_gt_gt_eq             : return( 'I');
+   case lexer_hash_hash            : return( 'J');
+   case lexer_lt_eq                : return( 'K');
+   case lexer_lt_lt                : return( 'L');
+   case lexer_lt_lt_eq             : return( 'M');
+   case lexer_minus_eq             : return( 'N');
+   case lexer_minus_gt             : return( 'O');
+   case lexer_minus_minus          : return( 'P');
+   case lexer_exclamation_eq       : return( 'Q');
+   case lexer_percent_eq           : return( 'R');
+   case lexer_plus_eq              : return( 'S');
+   case lexer_plus_plus            : return( 'T');
+   case lexer_slash_eq             : return( 'U');
+   case lexer_star_eq              : return( 'V');
+
+   case lexer_ellipsis             : return( 'W');
+   }
+
+   assert( lexer_opcode_is_normal( opcode));
+   return( lexer_opcode_get_value( opcode));
+}
+
+
 int   lexer_state_for_c_string( uint8_t *s)
 {
    if( ! *s || ! s[1])
@@ -510,10 +590,13 @@ size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, si
             else
             {
                value = lexer_opcode_get_value( opcode);
-               if( lexer_is_unprintable_character( opcode) || lexer_is_nonascii_character( opcode))
+               if( lexer_opcode_is_utf8( opcode))
                   return( snprintf( buf, length, "UTF8 %0x", value));
                else
-                  return( snprintf( buf, length, "ASCII '%c'", value));
+                  if( lexer_opcode_is_unprintable( opcode))
+                     return( snprintf( buf, length, "ASCII %d", value));
+                  else
+                     return( snprintf( buf, length, "ASCII '%c'", value));
             }
 
    assert( s);

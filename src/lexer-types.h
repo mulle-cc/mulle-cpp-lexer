@@ -254,7 +254,7 @@ enum lexer_operator
    lexer_plus         = LEXER_STDC_OPERATOR_OPCODE(  4, lexer_left,  lexer_unary_operator |
                                                                      lexer_integer_operator |
                                                                      lexer_binary_operator, '+'),
-   lexer_questionmark = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_left, lexer_ternary_operator |
+   lexer_questionmark = LEXER_STDC_OPERATOR_OPCODE( 13, lexer_left,  lexer_ternary_operator |
                                                                      lexer_integer_operator , '?'),
    // '/' can start /* and //
    lexer_slash        = LEXER_STDC_OPERATOR_OPCODE(  3, lexer_left,  lexer_multicharacter_start |
@@ -476,6 +476,12 @@ static inline int   lexer_opcode_is_nonascii( lexer_opcode_t  opcode)
 }
 
 
+static inline int   lexer_opcode_is_utf8( lexer_opcode_t  opcode)
+{
+   return( lexer_opcode_get_opcode_kind( opcode) == (lexer_unprintable|lexer_nonascii));
+}
+
+
 static inline int   lexer_opcode_is_assignment( lexer_opcode_t  opcode)
 {
    return( lexer_opcode_get_opcode_kind( opcode) == lexer_assignment);
@@ -581,5 +587,7 @@ size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, si
 
 int   lexer_state_for_c_string( uint8_t *s);
 int   lexer_error_for_c_string( uint8_t *s);
+
+int   lexer_opcode_get_index( lexer_opcode_t opcode);
 
 #endif
