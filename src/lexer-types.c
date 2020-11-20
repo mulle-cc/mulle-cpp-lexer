@@ -296,7 +296,7 @@ char  *lexer_multicharacter_c_string_description( enum lexer_multicharacter c)
 // with it, which can be useful for lookup tables. You must not pass in a
 // state or error though
 //
-int   lexer_opcode_get_index( lexer_opcode_t opcode)
+unsigned int   lexer_opcode_get_index( lexer_opcode_t opcode)
 {
    assert( ! lexer_opcode_is_state_or_error( opcode));
 
@@ -366,8 +366,84 @@ int   lexer_opcode_get_index( lexer_opcode_t opcode)
    case lexer_ellipsis             : return( 'W');
    }
 
-   assert( lexer_opcode_is_normal( opcode));
    return( lexer_opcode_get_value( opcode));
+}
+
+
+lexer_opcode_t   lexer_opcode_with_index( unsigned int index)
+{
+   lexer_opcode_t   opcode;
+
+   // If the compiler doesn't binary search this, we are in trouble...
+   // As we know that "normal" values can't be in the ranges
+   // occupied by the A-Z a-z 0-9 and the used operators, we use those
+   // ranges for numbers
+
+   switch( index)
+   {
+   // syntax
+   case '@' : return( lexer_at);
+   case '\\': return( lexer_backslash);
+   case '`' : return( lexer_backtick);
+   case '{' : return( lexer_brace_l);
+   case '}' : return( lexer_brace_r);
+   case '[' : return( lexer_bracket_l);
+   case ']' : return( lexer_bracket_r);
+   case '(' : return( lexer_parenthesis_l);
+   case ')' : return( lexer_parenthesis_r);
+   case ';' : return( lexer_semicolon);
+
+   // operators
+   case '&' : return( lexer_ampersand);
+   case '|' : return( lexer_bar);
+   case '^' : return( lexer_circonflex);
+   case ':' : return( lexer_colon);
+   case ',' : return( lexer_comma);
+   case '.' : return( lexer_dot);
+   case '=' : return( lexer_eq);
+   case '>' : return( lexer_gt);
+   case '#' : return( lexer_hash);
+   case '<' : return( lexer_lt);
+   case '-' : return( lexer_minus);
+   case '!' : return( lexer_exclamation);
+   case '%' : return( lexer_percent);
+   case '+' : return( lexer_plus);
+   case '?' : return( lexer_questionmark);
+   case '/' : return( lexer_slash);
+   case '*' : return( lexer_star);
+   case '~' : return( lexer_tilde);
+
+   // multichar operators
+   case 'A' : return( lexer_ampersand_ampersand);
+   case 'B' : return( lexer_ampersand_eq);
+   case 'C' : return( lexer_bar_bar);
+   case 'D' : return( lexer_bar_eq);
+   case 'E' : return( lexer_circonflex_eq);
+   case 'F' : return( lexer_eq_eq);
+   case 'G' : return( lexer_gt_eq);
+   case 'H' : return( lexer_gt_gt);
+   case 'I' : return( lexer_gt_gt_eq);
+   case 'J' : return( lexer_hash_hash);
+   case 'K' : return( lexer_lt_eq);
+   case 'L' : return( lexer_lt_lt);
+   case 'M' : return( lexer_lt_lt_eq);
+   case 'N' : return( lexer_minus_eq);
+   case 'O' : return( lexer_minus_gt);
+   case 'P' : return( lexer_minus_minus);
+   case 'Q' : return( lexer_exclamation_eq);
+   case 'R' : return( lexer_percent_eq);
+   case 'S' : return( lexer_plus_eq);
+   case 'T' : return( lexer_plus_plus);
+   case 'U' : return( lexer_slash_eq);
+   case 'V' : return( lexer_star_eq);
+
+   case 'W' : return( lexer_ellipsis);
+   }
+
+   opcode = lexer_ascii_to_opcode[ index];
+
+   assert( ! lexer_opcode_is_state( opcode));
+   return( opcode);
 }
 
 

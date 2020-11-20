@@ -7,11 +7,11 @@
    6 :: 00000206 -> 0, 0, 2, 6 ( unprintable);
    7 :: 00000207 -> 0, 0, 2, 7 ( unprintable);
    8 :: 00000208 -> 0, 0, 2, 8 ( unprintable);
-   9 :: 00000001 -> 0, 0, 0, 1 ( state=WHITESPACE);
-  10 :: 00000002 -> 0, 0, 0, 2 ( state=NEWLINE);
-  11 :: 00000001 -> 0, 0, 0, 1 ( state=WHITESPACE);
-  12 :: 00000001 -> 0, 0, 0, 1 ( state=WHITESPACE);
-  13 :: 00000002 -> 0, 0, 0, 2 ( state=NEWLINE);
+   9 :: 00000003 -> 0, 0, 0, 3 ( state=WHITESPACE);
+  10 :: 00000004 -> 0, 0, 0, 4 ( state=NEWLINE);
+  11 :: 00000003 -> 0, 0, 0, 3 ( state=WHITESPACE);
+  12 :: 00000003 -> 0, 0, 0, 3 ( state=WHITESPACE);
+  13 :: 00000004 -> 0, 0, 0, 4 ( state=NEWLINE);
   14 :: 0000020e -> 0, 0, 2, 14 ( unprintable);
   15 :: 0000020f -> 0, 0, 2, 15 ( unprintable);
   16 :: 00000210 -> 0, 0, 2, 16 ( unprintable);
@@ -30,7 +30,7 @@
   29 :: 0000021d -> 0, 0, 2, 29 ( unprintable);
   30 :: 0000021e -> 0, 0, 2, 30 ( unprintable);
   31 :: 0000021f -> 0, 0, 2, 31 ( unprintable);
- ' ' :: 00000001 -> 0, 0, 0, 1 ( state=WHITESPACE);
+ ' ' :: 00000003 -> 0, 0, 0, 3 ( state=WHITESPACE);
  '!' :: f0014821 -> 1, 14, 328, 33 '!' ( multicharacter_start unary lexer_integer operator);
  '"' :: 00000008 -> 0, 0, 0, 8 ( state=STRING);
  '#' :: f8005023 -> 1, 15, 80, 35 '#' ( multicharacter_start binary operator);

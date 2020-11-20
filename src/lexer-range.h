@@ -306,6 +306,39 @@ static inline int
 }
 
 
+static inline int
+   _lexer_rangearray_memeq( struct lexer_rangearray *array,
+                            void *other,
+                            size_t other_len)
+{
+   struct lexer_range                  r;
+   struct lexer_rangearrayenumerator   rover;
+   char                                *p;
+   size_t                              length;
+   size_t                              remain;
+   int                                 rval;
+
+   p      = other;
+   remain = other_len;
+
+   rover = lexer_rangearray_enumerate( array);
+   while( _lexer_rangearrayenumerator_next( &rover, &r))
+   {
+      length = r.end - r.start;
+      if( length > remain)
+         break;
+
+      if( memcmp( r.start, p, length))
+         break;
+
+      remain -= length;
+      p       = &p[ length];
+   }
+   lexer_rangearrayenumerator_done( &rover);
+   return( remain ? 0 : 1);
+}
+
+
 static inline void  _lexer_rangearray_add_rangearray( struct lexer_rangearray *dst,
                                                       struct lexer_rangearray *src)
 {

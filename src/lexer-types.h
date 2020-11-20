@@ -16,11 +16,13 @@ enum lexer_state
 {
    lexer_unknown = 0,
 
+   // comment
+   lexer_eol_comment,       // does not contain terminating lexer_newline
+   lexer_multiline_comment, //
+
    // space
    lexer_whitespace,
    lexer_newline,           // lexer_newline is interesting for cpp,so its a separate token
-   lexer_eol_comment,       // does not contain terminating lexer_newline
-   lexer_multiline_comment, // basically also lexer_whitespace for the sake of parsing
    lexer_eof,               // like a zero sized lexer_whitespace ?
 
    // "typed" tokens
@@ -434,15 +436,19 @@ static inline int   lexer_opcode_is_ignored_or_multiline_comment( lexer_opcode_t
    return( opcode == lexer_ignored || opcode == lexer_multiline_comment);
 }
 
+static inline int   lexer_opcode_is_comment( lexer_opcode_t  opcode)
+{
+   return( opcode >= lexer_eol_comment && opcode <= lexer_multiline_comment);
+}
+
 static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
 {
    return( opcode >= lexer_whitespace && opcode < lexer_eof);
 }
 
-
-static inline int   lexer_opcode_is_space_or_eof( lexer_opcode_t  opcode)
+static inline int   lexer_opcode_is_space_or_comment( lexer_opcode_t  opcode)
 {
-   return( opcode >= lexer_whitespace && opcode <= lexer_eof);
+   return( opcode >= lexer_eol_comment && opcode < lexer_eof);
 }
 
 
@@ -588,6 +594,7 @@ size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, si
 int   lexer_state_for_c_string( uint8_t *s);
 int   lexer_error_for_c_string( uint8_t *s);
 
-int   lexer_opcode_get_index( lexer_opcode_t opcode);
+unsigned int     lexer_opcode_get_index( lexer_opcode_t opcode);
+lexer_opcode_t   lexer_opcode_with_index( unsigned int index);
 
 #endif

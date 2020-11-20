@@ -143,9 +143,9 @@ static inline int   _lexer_is_space( struct lexer *l)
 }
 
 
-static inline int   _lexer_is_space_or_eof( struct lexer *l)
+static inline int   _lexer_is_space_or_comment( struct lexer *l)
 {
-   return( lexer_opcode_is_space_or_eof( l->token.opcode));
+   return( lexer_opcode_is_space_or_comment( l->token.opcode));
 }
 
 
