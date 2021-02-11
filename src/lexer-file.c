@@ -165,7 +165,7 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = lexer_eof;
+      l->token.code         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -185,7 +185,7 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    }
    ctxt->r = r;
 
-   l->token.opcode = t->opcode;
+   l->token.code = t->code;
    if( _lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
@@ -255,7 +255,7 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = lexer_eof;
+      l->token.code         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -275,7 +275,7 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    }
    ctxt->r = r;
 
-   l->token.opcode = t->opcode;
+   l->token.code = t->code;
    if( _lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
@@ -346,7 +346,7 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    if( t >= ctxt->tokens_sentinel)
    {
       _lexer_rangearray_reset( &l->token.ranges);
-      l->token.opcode         = lexer_eof;
+      l->token.code         = lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -366,7 +366,7 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    }
    ctxt->r = r;
 
-   l->token.opcode = t->opcode;
+   l->token.code = t->code;
    if( _lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
@@ -570,7 +570,7 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    void                       *hashes_start;
    //void                       *hashes_end;
    void                       *newlines_start;
-   int                        opcode;
+   int                        code;
    long long                  extra_newlines;
    long long                  n_ranges;
    struct lexer_filerange16   *range16;
@@ -602,19 +602,19 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
       case 16 :  token16      = tokens_start;
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken16));
 
-                 opcode       = token16->opcode;
+                 code       = token16->code;
                  n_ranges     = token16->n_ranges;
                  break;
 
       case 32 :  token32      = tokens_start;
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken32));
-                 opcode       = token32->opcode;
+                 code       = token32->code;
                  n_ranges     = token32->n_ranges;
                  break;
 
       case 64 :  token64      = tokens_start;
                  tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken64));
-                 opcode       = token64->opcode;
+                 code       = token64->code;
                  n_ranges     = token64->n_ranges;
                  break;
 
@@ -623,13 +623,13 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
 
 
 
-      s = lexer_state_c_string_description( (int) opcode);
+      s = lexer_state_c_string_description( (int) code);
       if( ! s)
-         s = lexer_error_c_string_description( (int) opcode);
+         s = lexer_error_c_string_description( (int) code);
       if( s)
-         fprintf( fp, " opcode=%s", s);
+         fprintf( fp, " code=%s", s);
 
-      if( lexer_opcode_has_hash( opcode))
+      if( lexer_code_has_hash( code))
       {
          fprintf( fp, " hash=0x%llx", (unsigned long long) *(uintptr_t *) hashes_start);
          hashes_start = pointer_offset( hashes_start, sizeof( uintptr_t));
@@ -666,7 +666,7 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
          fprintf( fp, "]");
       }
 
-      if( lexer_opcode_has_extra_newlines( opcode))
+      if( lexer_code_has_extra_newlines( code))
       {
          fprintf( fp, " extra_newlines=%llx",
                            (unsigned long long) *(uintptr_t *) newlines_start);

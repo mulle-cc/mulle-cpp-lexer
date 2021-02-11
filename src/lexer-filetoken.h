@@ -10,33 +10,33 @@
 
 
 //
-// The currently parsed token, together with opcode this is what you
+// The currently parsed token, together with code this is what you
 // want to inspect on callback. This is an experiment to store the
 // lexer_fileranges as offsets for file_start. This has the advantage, that
 // one can save the lexer_fileranges and resume parsing with a changed
 // file_start. But are we ever going to do that ?
 //
 // TODO: Move extra_newlines into own storage array so we can fetch them if
-// opcode is lexer_ignored/multiline
+// code is lexer_ignored/multiline
 //
 struct lexer_filetoken64
 {
    uint64_t         n_ranges;
-   lexer_opcode_t   opcode;
+   lexer_code_t   code;
 };
 
 
 struct lexer_filetoken32
 {
    uint32_t         n_ranges;
-   lexer_opcode_t   opcode;
+   lexer_code_t   code;
 };
 
 
 struct lexer_filetoken16
 {
    uint16_t         n_ranges;
-   lexer_opcode_t   opcode;
+   lexer_code_t   code;
 };
 
 

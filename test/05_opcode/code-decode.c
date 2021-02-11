@@ -1,24 +1,24 @@
 #include <mulle-lexer/mulle-lexer.h>
 
 
-static void   test( int precedence, enum lexer_operator_associativity lr, enum lexer_opcode_kind kind, int value)
+static void   test( int precedence, enum lexer_operator_associativity lr, enum lexer_code_kind kind, int value)
 {
-   lexer_opcode_t                      opcode;
+   lexer_code_t                      code;
    enum lexer_operator_associativity   o_lr;
    int                                 o_precedence;
-   enum lexer_opcode_kind               o_kind;
+   enum lexer_code_kind               o_kind;
    int                                 o_value;
 
-   opcode       = lexer_opcode_make( precedence, lr, kind, value);
+   code       = lexer_code_make( precedence, lr, kind, value);
 
-   o_lr         = lexer_opcode_get_operator_associativity( opcode);
-   o_precedence = lexer_opcode_get_operator_precedence( opcode);
-   o_kind       = lexer_opcode_get_opcode_kind( opcode);
-   o_value      = lexer_opcode_get_value( opcode);
+   o_lr         = lexer_code_get_operator_associativity( code);
+   o_precedence = lexer_code_get_operator_precedence( code);
+   o_kind       = lexer_code_get_code_kind( code);
+   o_value      = lexer_code_get_value( code);
 
    printf( "%d, %d, %d, %d -> %x -> %d, %d, %d, %d\n",
                      lr, precedence, kind, value,
-                     opcode,
+                     code,
                      o_lr, o_precedence, o_kind, o_value);
 }
 

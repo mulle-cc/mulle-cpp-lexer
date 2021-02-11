@@ -173,8 +173,6 @@ static inline size_t
 
 # pragma mark - parsing operations
 
-
-
 static inline uintptr_t
    _lexer_rangearray_get_length( struct lexer_rangearray *array)
 {

@@ -25,7 +25,7 @@ struct lexer_multiline
 
 struct lexer_token
 {
-   lexer_opcode_t            opcode;
+   lexer_code_t              code;
    struct lexer_rangearray   ranges;
    uintptr_t                 extra_newlines;  // only valid for lexer_ignored/multiline
 };
@@ -37,7 +37,7 @@ static inline void   _lexer_token_init( struct lexer_token *t,
    _lexer_rangearray_init( &t->ranges, 256, allocator);
 
    t->extra_newlines = 0;
-   t->opcode   = lexer_unknown;
+   t->code = lexer_unknown;
 }
 
 static inline void   _lexer_token_done( struct lexer_token *t)
@@ -54,33 +54,33 @@ static inline void   _lexer_token_done( struct lexer_token *t)
 
 static inline enum lexer_state   _lexer_token_get_state( struct lexer_token *t)
 {
-   assert( t->opcode < 32);
-   return( t->opcode);
+   assert( t->code < 32);
+   return( t->code);
 }
 
 
-static inline lexer_opcode_t   _lexer_token_get_opcode( struct lexer_token *t)
+static inline lexer_code_t   _lexer_token_get_code( struct lexer_token *t)
 {
-   return( t->opcode);
+   return( t->code);
 }
 
 
 
 
 // not super happy of those being here
-static inline int   lexer_opcode_has_hash( lexer_opcode_t  opcode)
+static inline int   lexer_code_has_hash( lexer_code_t  code)
 {
-   return( lexer_opcode_is_identifier( opcode));
+   return( lexer_code_is_identifier( code));
 }
 
-static inline int   lexer_opcode_has_extra_newlines( lexer_opcode_t  opcode)
+static inline int   lexer_code_has_extra_newlines( lexer_code_t  code)
 {
-   return( lexer_opcode_is_ignored_or_multiline_comment( opcode));
+   return( lexer_code_is_ignored_or_multiline_comment( code));
 }
 
 static inline int   _lexer_token_has_extra_newlines( struct lexer_token *t)
 {
-   return( lexer_opcode_is_ignored_or_multiline_comment( t->opcode));
+   return( lexer_code_is_ignored_or_multiline_comment( t->code));
 }
 
 static inline uintptr_t   _lexer_token_get_extra_newlines( struct lexer_token *t)
@@ -100,21 +100,21 @@ static inline uintptr_t   _lexer_token_get_newlines( struct lexer_token *t)
 }
 
 
-static inline lexer_opcode_t   lexer_token_get_opcode( struct lexer_token *t)
+static inline lexer_code_t   lexer_token_get_code( struct lexer_token *t)
 {
-   return( t ? t->opcode : lexer_eof);
+   return( t ? t->code : lexer_eof);
 }
 
 
 static inline int   _lexer_token_is_space_or_comment( struct lexer_token *t)
 {
-   return( lexer_opcode_is_space_or_comment( t->opcode));
+   return( lexer_code_is_space_or_comment( t->code));
 }
 
 
 static inline int   _lexer_token_is_space( struct lexer_token *t)
 {
-   return( lexer_opcode_is_space( t->opcode));
+   return( lexer_code_is_space( t->code));
 }
 
 
@@ -126,7 +126,7 @@ static inline int   lexer_token_is_space( struct lexer_token *t)
 
 static inline int   _lexer_token_is_identifier( struct lexer_token *t)
 {
-   return( lexer_opcode_is_identifier( t->opcode));
+   return( lexer_code_is_identifier( t->code));
 }
 
 
@@ -139,14 +139,28 @@ static inline int   lexer_token_is_identifier( struct lexer_token *t)
 
 static inline int   _lexer_token_has_hash( struct lexer_token *t)
 {
-   return( lexer_opcode_is_identifier( t->opcode));
+   return( lexer_code_is_identifier( t->code));
 }
 
 
 
-static inline struct lexer_rangearray   *_lexer_token_get_rangearray( struct lexer_token *t)
+static inline struct lexer_rangearray   *
+   _lexer_token_get_rangearray( struct lexer_token *t)
 {
    return( &t->ranges);
+}
+
+
+static inline void   _lexer_token_add( struct lexer_token *t,
+                                       struct lexer_range range)
+{
+   _lexer_rangearray_add( &t->ranges, range);
+}
+
+
+static inline void   _lexer_token_reset( struct lexer_token *t)
+{
+   _lexer_rangearray_reset( &t->ranges);
 }
 
 
@@ -154,6 +168,16 @@ static inline size_t   _lexer_token_get_rangearray_count( struct lexer_token *t)
 {
    return( _lexer_rangearray_get_count( &t->ranges));
 }
+
+
+static inline int
+   _lexer_token_rangearray_memeq( struct lexer_token *t,
+                                  void *other,
+                                  size_t other_len)
+{
+   return( _lexer_rangearray_memeq( &t->ranges, other, other_len));
+}
+
 
 
 static inline struct lexer_range *
@@ -223,7 +247,7 @@ static inline struct lexer_range *
 
 
 
-static inline size_t   _lexer_token_get_bytelength( struct lexer_token *t)
+static inline size_t   _lexer_token_get_length( struct lexer_token *t)
 {
    return( _lexer_rangearray_get_length( &t->ranges));
 }
@@ -251,7 +275,7 @@ static inline int  _lexer_token_is_single_byte_no_continuations( struct lexer_to
 
 static inline  int  _lexer_token_is_eof( struct lexer_token *t)
 {
-   return( t->opcode == lexer_eof);
+   return( t->code == lexer_eof);
 }
 
 
@@ -269,7 +293,7 @@ static inline void  _lexer_token_copy( struct lexer_token *dst,
    struct lexer_rangearrayenumerator   rover;
    struct lexer_range                  range;
 
-   dst->opcode   = src->opcode;
+   dst->code   = src->code;
    dst->extra_newlines = src->extra_newlines;
    n             = _lexer_rangearray_get_count( &src->ranges);
    if( ! n)

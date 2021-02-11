@@ -56,18 +56,18 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
 
    for(;;)
    {
-      l->token.opcode = next_state;
+      l->token.code = next_state;
       if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
-      next_state     = (*l->functions[ l->token.opcode])( l);
+      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      next_state     = (*l->functions[ l->token.code])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
 
       token16           = _lexer_filecomposer_allocate_token( composer);
-      token16->opcode   = l->token.opcode;
+      token16->code   = l->token.code;
       token16->n_ranges = 0;
 
       rover = lexer_rangearray_enumerate( &l->token.ranges);
@@ -121,18 +121,18 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
    next_state = lexer_unknown;
    for(;;)
    {
-      l->token.opcode = next_state;
+      l->token.code = next_state;
       if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
-      next_state     = (*l->functions[ l->token.opcode])( l);
+      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      next_state     = (*l->functions[ l->token.code])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
 
       token32           = _lexer_filecomposer_allocate_token( composer);
-      token32->opcode   = l->token.opcode;
+      token32->code   = l->token.code;
       token32->n_ranges = 0;
 
       rover = lexer_rangearray_enumerate( &l->token.ranges);
@@ -187,18 +187,18 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
    next_state = lexer_unknown;
    for(;;)
    {
-      l->token.opcode = next_state;
+      l->token.code = next_state;
       if( next_state == lexer_eof)
          return;
 
       _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.opcode >= lexer_unknown && l->token.opcode < n_lexer_states);
-      next_state     = (*l->functions[ l->token.opcode])( l);
+      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      next_state     = (*l->functions[ l->token.code])( l);
       if( ! _lexer_token_end( &l->token, l->s_curr))
          continue;
 
       token64           = _lexer_filecomposer_allocate_token( composer);
-      token64->opcode   = l->token.opcode;
+      token64->code   = l->token.code;
       token64->n_ranges = 0;
 
       hash  = _mulle_fnv1a_init();

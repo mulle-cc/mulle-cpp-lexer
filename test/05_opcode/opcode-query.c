@@ -2,61 +2,65 @@
 #include <ctype.h>
 
 
-static void   test( lexer_opcode_t opcode)
+static void   test( lexer_code_t code)
 {
    enum lexer_operator_associativity   o_lr;
    int                                 o_precedence;
-   enum lexer_opcode_kind              o_kind;
+   enum lexer_code_kind              o_kind;
    int                                 o_value;
 
-   o_lr         = lexer_opcode_get_operator_associativity( opcode);
-   o_precedence = lexer_opcode_get_operator_precedence( opcode);
-   o_kind       = lexer_opcode_get_opcode_kind( opcode);
-   o_value      = lexer_opcode_get_value( opcode);
+   o_lr         = lexer_code_get_operator_associativity( code);
+   o_precedence = lexer_code_get_operator_precedence( code);
+   o_kind       = lexer_code_get_code_kind( code);
+   o_value      = lexer_code_get_value( code);
 
    printf( "%08x -> %d, %d, %d, %d",
-                     opcode,
+                     code,
                      o_lr, o_precedence, o_kind, o_value);
-   if( lexer_opcode_is_printable( opcode))
+   if( lexer_code_is_printable( code))
       printf( " '%c'", o_value);
 
    printf( " (");
-   if( lexer_opcode_is_state( opcode))
+   if( lexer_code_is_state( code))
    {
-      printf( " state=%s", lexer_state_c_string_description( opcode));
+      printf( " state=%s", lexer_state_c_string_description( code));
    }
-   if( lexer_opcode_is_error( opcode))
+   if( lexer_code_is_error( code))
    {
-      printf( " error=%s", lexer_error_c_string_description( opcode));
+      printf( " error=%s", lexer_error_c_string_description( code));
    }
-   if( lexer_opcode_is_unprintable( opcode))
+   if( lexer_code_is_unprintable( code))
       printf( " unprintable");
-   if( lexer_opcode_is_nonascii( opcode))
+   if( lexer_code_is_nonascii( code))
       printf( " nonascii");
-   if( lexer_opcode_is_assignment( opcode))
+   if( lexer_code_is_assignment( code))
       printf( " assignment");
-   if( lexer_opcode_is_comparison( opcode))
+   if( lexer_code_is_modifier( code))
+      printf( " modifier");
+   if( lexer_code_is_comparison( code))
       printf( " comparison");
-   if( lexer_opcode_is_multicharacter_start( opcode))
+   if( lexer_code_is_multicharacter_start( code))
       printf( " multicharacter_start");
-   if( lexer_opcode_is_multicharacter( opcode))
+   if( lexer_code_is_multicharacter( code))
       printf( " multicharacter");
-   if( lexer_opcode_is_unary_operator( opcode))
+   if( lexer_code_is_unary_operator( code))
       printf( " unary");
-   if( lexer_opcode_is_binary_operator( opcode))
+   if( lexer_code_is_binary_operator( code))
       printf( " binary");
-   if( lexer_opcode_is_ternary_operator( opcode))
+   if( lexer_code_is_ternary_operator( code))
       printf( " ternary");
-   if( lexer_opcode_is_integer_operator( opcode))
+   if( lexer_code_is_integer_operator( code))
       printf( " lexer_integer");
-   if( lexer_opcode_is_operator( opcode))
+   if( lexer_code_is_operator( code))
       printf( " operator");
+   if( lexer_code_is_user( code))
+      printf( " user");
    printf( ");\n");
 }
 
 int   main( void)
 {
-   lexer_opcode_t   opcode;
+   lexer_code_t   code;
    int              i;
 
    for( i = 0; i < 255; i++)
@@ -65,8 +69,8 @@ int   main( void)
          printf( " '%c' :: ", i);
       else
          printf( "% 4d :: ", i);
-      opcode = lexer_opcode_for_character( i);
-      test( opcode);
+      code = lexer_code_for_character( i);
+      test( code);
    }
    return( 0);
 }

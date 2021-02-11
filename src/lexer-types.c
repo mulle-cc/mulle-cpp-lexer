@@ -39,7 +39,7 @@
 #endif
 #define N   lexer_number
 
-lexer_opcode_t       lexer_ascii_to_opcode[ 256] =
+lexer_code_t       lexer_ascii_to_code[ 256] =
 {
    /* unprintables - sans lexer_whitespace */
    lexer_null, lexer_soh, lexer_stx,  lexer_etx, lexer_eot, lexer_enq, lexer_ack, lexer_bell,
@@ -95,7 +95,7 @@ lexer_opcode_t       lexer_ascii_to_opcode[ 256] =
 };
 
 
-lexer_opcode_t    lexer_opcode_concat( lexer_opcode_t a, lexer_opcode_t b)
+lexer_code_t    lexer_code_concat( lexer_code_t a, lexer_code_t b)
 {
    switch( a)
    {
@@ -292,20 +292,21 @@ char  *lexer_multicharacter_c_string_description( enum lexer_multicharacter c)
 
 
 //
-// each opcode has a number associated (cardinal number probably the terminus)
+// Each code has a number associated (cardinal number is probably the terminus)
 // with it, which can be useful for lookup tables. You must not pass in a
-// state or error though
+// state or error though. Operators have their own special code, which is
+// basically random. The main thing is that it is distinct.
 //
-unsigned int   lexer_opcode_get_index( lexer_opcode_t opcode)
+unsigned int   lexer_code_get_index( lexer_code_t code)
 {
-   assert( ! lexer_opcode_is_state_or_error( opcode));
+   assert( ! lexer_code_is_state_or_error( code));
 
    // If the compiler doesn't binary search this, we are in trouble...
    // As we know that "normal" values can't be in the ranges
    // occupied by the A-Z a-z 0-9 and the used operators, we use those
    // ranges for numbers
 
-   switch( opcode)
+   switch( code)
    {
    // syntax
    case lexer_at                   : return( '@');
@@ -366,13 +367,13 @@ unsigned int   lexer_opcode_get_index( lexer_opcode_t opcode)
    case lexer_ellipsis             : return( 'W');
    }
 
-   return( lexer_opcode_get_value( opcode));
+   return( lexer_code_get_value( code));
 }
 
 
-lexer_opcode_t   lexer_opcode_with_index( unsigned int index)
+lexer_code_t   lexer_code_with_index( unsigned int index)
 {
-   lexer_opcode_t   opcode;
+   lexer_code_t   code;
 
    // If the compiler doesn't binary search this, we are in trouble...
    // As we know that "normal" values can't be in the ranges
@@ -440,10 +441,10 @@ lexer_opcode_t   lexer_opcode_with_index( unsigned int index)
    case 'W' : return( lexer_ellipsis);
    }
 
-   opcode = lexer_ascii_to_opcode[ index];
+   code = lexer_ascii_to_code[ index];
 
-   assert( ! lexer_opcode_is_state( opcode));
-   return( opcode);
+   assert( ! lexer_code_is_state( code));
+   return( code);
 }
 
 
@@ -483,11 +484,16 @@ int   lexer_error_for_c_string( uint8_t *s)
 
    switch( s[ 12])
    {
-   case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)  ? lexer_misplaced_continuation : -1);
-   case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)    ? lexer_truncated_characters : -1);
-   case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)        ? lexer_truncated_string     : -1);
-   case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)     ? lexer_truncated_multiline_comment : -1);
-   case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)          ? lexer_zero_character : -1);
+   case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)
+                        ? lexer_misplaced_continuation : -1);
+   case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)
+                        ? lexer_truncated_characters : -1);
+   case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)
+                        ? lexer_truncated_string     : -1);
+   case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)
+                        ? lexer_truncated_multiline_comment : -1);
+   case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)
+                        ? lexer_zero_character : -1);
    }
    return( -1);
 }
@@ -634,42 +640,42 @@ int   lexer_operator_for_c_string( uint8_t *s)
 }
 
 
-size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, size_t length)
+size_t   lexer_code_c_string_description( lexer_code_t code, char *buf, size_t length)
 {
    char   *s;
    int    value;
    char   *info;
 
-   if( lexer_opcode_is_state( opcode))
+   if( lexer_code_is_state( code))
    {
-      s = lexer_state_c_string_description( (enum lexer_state) opcode);
+      s = lexer_state_c_string_description( (enum lexer_state) code);
       info = "";
    }
    else
-      if( lexer_opcode_is_error( opcode))
+      if( lexer_code_is_error( code))
       {
-         s = lexer_error_c_string_description( (enum lexer_error) opcode);
+         s = lexer_error_c_string_description( (enum lexer_error) code);
          info = "ERROR ";
       }
       else
-         if( lexer_opcode_is_operator( opcode))
+         if( lexer_code_is_operator( code))
          {
-            s    = lexer_operator_c_string_description( (enum lexer_operator) opcode);
+            s    = lexer_operator_c_string_description( (enum lexer_operator) code);
             info = "OPERATOR ";
          }
          else
-            if( lexer_opcode_is_multicharacter( opcode))
+            if( lexer_code_is_multicharacter( code))
             {
-               s = lexer_multicharacter_c_string_description( (enum lexer_multicharacter) opcode);
+               s = lexer_multicharacter_c_string_description( (enum lexer_multicharacter) code);
                info = "";
             }
             else
             {
-               value = lexer_opcode_get_value( opcode);
-               if( lexer_opcode_is_utf8( opcode))
+               value = lexer_code_get_value( code);
+               if( lexer_code_is_utf8( code))
                   return( snprintf( buf, length, "UTF8 %0x", value));
                else
-                  if( lexer_opcode_is_unprintable( opcode))
+                  if( lexer_code_is_unprintable( code))
                      return( snprintf( buf, length, "ASCII %d", value));
                   else
                      return( snprintf( buf, length, "ASCII '%c'", value));

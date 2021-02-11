@@ -6,7 +6,7 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
    char   buf[ 128];
    int    len;
 
-   len = lexer_opcode_c_string_description( l->token.opcode, buf, sizeof( buf));
+   len = lexer_code_c_string_description( l->token.code, buf, sizeof( buf));
    assert( len < sizeof( buf));
    printf( "%s\n", buf);
 }
@@ -36,7 +36,7 @@ int   main( void)
          _lexer_next( &l);
          callback( NULL, 0, &l);
       }
-      while( l.token.opcode != lexer_eof);
+      while( l.token.code != lexer_eof);
 
       lexer_done( &l);
       printf( "}\n");

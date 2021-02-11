@@ -35,7 +35,7 @@ enum lexer_state
 
    // '#'
    lexer_cpp,              // Means a '#' identified as being on a line start
-   lexer_ignored          // lexer_ignored text until next 'cpp' (use for #if)
+   lexer_ignored           // lexer_ignored text until next 'cpp' (use for #if)
 };
 #define n_lexer_states  (lexer_ignored - lexer_unknown + 1)
 
@@ -48,6 +48,7 @@ static inline int   lexer_state_has_hash( enum lexer_state state)
 
 static inline int   lexer_state_is_error( enum lexer_state state)
 {
+   assert( n_lexer_states < 0x10);
    return( state >= 0x10);
 }
 
@@ -64,14 +65,18 @@ enum lexer_error
 #define n_lexer_errors  (lexer_truncated_multiline_comment - lexer_zero_character + 1)
 
 
-//  a b c d  32 bit opcode
+//
+// kind is used by all, operaators extend kind and use precedence and
+// associativity
+//
+//  a b c d  32 bit code
 //  d: value (lexer_state, if c is 0)     8 bits
 //  c: kind                              19 bits
 //  b: precedence                         4 bits
 //  a: associativity                      1 bit
 
 
-typedef uint32_t    lexer_opcode_t;
+typedef uint32_t    lexer_code_t;
 
 enum lexer_operator_associativity
 {
@@ -80,40 +85,54 @@ enum lexer_operator_associativity
 };
 
 
-// 12 bits i use currently, 7 left
-enum lexer_opcode_kind
+//
+// 15 bits
+// Should be separated into lexer_code_kind and lexer_operator_kind
+//
+// kind is therefore  like c.a c.b
+// c.a = 10 bits (lexer_operator_kind) c.b = 5.bits (lexer_code_kind)
+enum lexer_code_kind
 {
    lexer_state                = 0x00,   // state or error
    lexer_normal               = 0x01,   // '('
    lexer_unprintable          = 0x02,   // ascii < 20 w/o lexer_whitespace a >= 127
    lexer_nonascii             = 0x04,   // > 128
-   lexer_unary_operator       = 0x08,   // ! ~ etc
-   lexer_binary_operator      = 0x10,   // % && etc
-   lexer_ternary_operator     = 0x20,   // ?:
-   lexer_multicharacter_start = 0x40,   // + -> ++ +=
-   lexer_multicharacter       = 0x80,   // ++ +=
-   lexer_integer_operator     = 0x100,  // like '+' and '<<' but not '*=' or '&'
+   lexer_user                 = 0x08,   // has (32 - (5 + 8)) bits space
+   lexer_operator             = 0x10
+};
 
-   lexer_assignment           = 0x200 + 0x10, // assignment + binary operator is implicit
-   lexer_comparison           = 0x400 + 0x10,  // comparison + binary operator is implicit
 
-   lexer_user                 = 0x800  // "user" defined opcode (256 possible)
+enum lexer_operator_kind
+{
+   lexer_unary_operator       = 0x20,   // ! ~ etc
+   lexer_binary_operator      = 0x40,   // % && etc
+   lexer_ternary_operator     = 0x80,   // ?:
+   lexer_multicharacter_start = 0x100,  // + -> ++ +=
+   lexer_multicharacter       = 0x200,  // ++ +=
+   lexer_integer_operator     = 0x400,  // like '+' and '<<' but not '*=' or '&'
+
+   lexer_assignment           = 0x800  + 0x40,  // assignment + binary operator is implicit
+   lexer_comparison           = 0x1000 + 0x40,  // comparison + binary operator is implicit
+   lexer_modifier             = 0x2000 + 0x20   // modifier + unary operator is implicit (++,--)
 };
 
 
 
 #define LEXER_OPCODE( kind, value)                          \
-   (lexer_opcode_t) (((uint32_t) (kind) << 8) |             \
+   (lexer_code_t) (((uint32_t) (kind) << 8) |             \
                      ((uint32_t) (unsigned char) (value)))
 
-#define LEXER_USER_OPCODE( value)                           \
-   (lexer_opcode_t) (((uint32_t) (lexer_user) << 8) |       \
+//
+// this is not used by the lexer, but by the preprocessor (user 0) and
+// the compiler user 1-65535 with a value space of 8 bit
+//
+#define LEXER_USER_OPCODE( user, value)                             \
+   (lexer_code_t) (((uint32_t) (lexer_user) << 8) |               \
+                     ((uint32_t) (unsigned short) (user) << 16) |   \
                      ((uint32_t) (unsigned char) (value)))
-
-
 
 #define LEXER_OPERATOR_OPCODE( precedence, associativity, kind, value)   \
-   (lexer_opcode_t) (((associativity) ? 0x80000000U : 0) |               \
+   (lexer_code_t) (((associativity) ? 0x80000000U : 0) |               \
                      ((uint32_t) (precedence) << (32 - 5)) |             \
                      ((uint32_t) (kind) << 8) |                          \
                      ((uint32_t) (unsigned char) (value)))
@@ -127,7 +146,7 @@ enum lexer_opcode_kind
 // statements, for the enums but don't use it anywhere else
 //
 #define LEXER_STDC_OPERATOR_OPCODE( precedence, associativity, kind, value) \
-   (lexer_opcode_t) (((associativity) ? 0x80000000U : 0) |                  \
+   (lexer_code_t) (((associativity) ? 0x80000000U : 0) |                  \
                      ((uint32_t) (16 - (precedence)) << (32 - 5)) |         \
                      ((uint32_t) (kind) << 8) |                             \
                      ((uint32_t) (unsigned char) (value)))
@@ -313,13 +332,13 @@ enum lexer_operator
    lexer_minus_gt            = LEXER_STDC_OPERATOR_OPCODE(  1, lexer_left,  lexer_multicharacter |
                                                                             lexer_binary_operator, 'o'),
    lexer_minus_minus         = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter |
-                                                                            lexer_unary_operator,  'p'),
+                                                                            lexer_modifier,        'p'),
    lexer_percent_eq          = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
                                                                             lexer_assignment,      'r'),  // assignment
    lexer_plus_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
                                                                             lexer_assignment,      't'),  // assignment
    lexer_plus_plus           = LEXER_STDC_OPERATOR_OPCODE(  2, lexer_left,  lexer_multicharacter |
-                                                                            lexer_unary_operator,  'u'),
+                                                                            lexer_modifier,        'u'),
    lexer_slash_eq            = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
                                                                             lexer_assignment,      'v'),  // assignment
    lexer_star_eq             = LEXER_STDC_OPERATOR_OPCODE( 14, lexer_right, lexer_multicharacter |
@@ -356,195 +375,203 @@ static inline int  lexer_is_operator_character( int c)
 
 
 static inline int
-   lexer_opcode_get_operator_precedence( lexer_opcode_t opcode)
+   lexer_code_get_operator_precedence( lexer_code_t code)
 {
-   return( (opcode >> (32 - 5)) & 0xF);
+   return( (code >> (32 - 5)) & 0xF);
 }
 
 
 static inline enum lexer_operator_associativity
-   lexer_opcode_get_operator_associativity( lexer_opcode_t opcode)
+   lexer_code_get_operator_associativity( lexer_code_t code)
 {
-   return( (enum lexer_operator_associativity) ((int32_t) opcode < 0));
+   return( (enum lexer_operator_associativity) ((int32_t) code < 0));
 }
 
 
-static inline enum lexer_opcode_kind
-   lexer_opcode_get_opcode_kind( lexer_opcode_t opcode)
+static inline enum lexer_code_kind
+   lexer_code_get_code_kind( lexer_code_t code)
 {
-   return( (enum lexer_opcode_kind) ((opcode >> 8) & 0x7FFFF)); // 19 bits
+   return( (enum lexer_code_kind) ((code >> 8) & 0x7FFFF)); // 19 bits
 }
 
 
 static inline int
-   lexer_opcode_get_value( lexer_opcode_t opcode)
+   lexer_code_get_value( lexer_code_t code)
 {
-   return( opcode & 0xFF);
+   return( code & 0xFF);
 }
 
 
-static inline int   lexer_opcode_is_state( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_state( lexer_code_t  code)
 {
-   return( opcode < 0x10);
+   return( code < 0x10);
 }
 
-static inline int   lexer_opcode_is_error( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_error( lexer_code_t  code)
 {
-   return( opcode >= 0x10 && opcode < 0x20);
-}
-
-
-static inline int   lexer_opcode_is_state_or_error( lexer_opcode_t  opcode)
-{
-   return( opcode < 0x20);
+   return( code >= 0x10 && code < 0x20);
 }
 
 
-static inline int   lexer_opcode_is_newline( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_state_or_error( lexer_code_t  code)
 {
-   return( opcode == lexer_newline);
-}
-
-static inline int   lexer_opcode_is_identifier( lexer_opcode_t  opcode)
-{
-   return( opcode == lexer_identifier);
+   return( code < 0x20);
 }
 
 
-static inline int   lexer_opcode_is_string( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_newline( lexer_code_t  code)
 {
-   return( opcode == lexer_string);
-}
-
-static inline int   lexer_opcode_is_number( lexer_opcode_t  opcode)
-{
-   return( opcode == lexer_number && opcode == lexer_integer);
-}
-
-static inline int   lexer_opcode_is_lozenge_string( lexer_opcode_t  opcode)
-{
-   return( opcode == lexer_lozenge_string);
-}
-
-static inline int   lexer_opcode_is_eof( lexer_opcode_t  opcode)
-{
-   return( opcode == lexer_eof);
-}
-
-static inline int   lexer_opcode_is_ignored_or_multiline_comment( lexer_opcode_t opcode)
-{
-   return( opcode == lexer_ignored || opcode == lexer_multiline_comment);
-}
-
-static inline int   lexer_opcode_is_comment( lexer_opcode_t  opcode)
-{
-   return( opcode >= lexer_eol_comment && opcode <= lexer_multiline_comment);
-}
-
-static inline int   lexer_opcode_is_space( lexer_opcode_t  opcode)
-{
-   return( opcode >= lexer_whitespace && opcode < lexer_eof);
-}
-
-static inline int   lexer_opcode_is_space_or_comment( lexer_opcode_t  opcode)
-{
-   return( opcode >= lexer_eol_comment && opcode < lexer_eof);
+   return( code == lexer_newline);
 }
 
 
-static inline int   lexer_opcode_is_user( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_identifier( lexer_code_t  code)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_user) ? 1 : 0);
+   return( code == lexer_identifier);
 }
 
 
-static inline int   lexer_opcode_is_normal( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_string( lexer_code_t  code)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_normal) ? 1 : 0);
+   return( code == lexer_string);
+}
+
+static inline int   lexer_code_is_number( lexer_code_t  code)
+{
+   return( code == lexer_number && code == lexer_integer);
+}
+
+static inline int   lexer_code_is_lozenge_string( lexer_code_t  code)
+{
+   return( code == lexer_lozenge_string);
+}
+
+static inline int   lexer_code_is_eof( lexer_code_t  code)
+{
+   return( code == lexer_eof);
+}
+
+static inline int   lexer_code_is_ignored_or_multiline_comment( lexer_code_t code)
+{
+   return( code == lexer_ignored || code == lexer_multiline_comment);
+}
+
+static inline int   lexer_code_is_comment( lexer_code_t  code)
+{
+   return( code >= lexer_eol_comment && code <= lexer_multiline_comment);
+}
+
+static inline int   lexer_code_is_space( lexer_code_t  code)
+{
+   return( code >= lexer_whitespace && code < lexer_eof);
+}
+
+static inline int   lexer_code_is_space_or_comment( lexer_code_t  code)
+{
+   return( code >= lexer_eol_comment && code < lexer_eof);
 }
 
 
-static inline int   lexer_opcode_is_unprintable( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_user( lexer_code_t  code)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_unprintable) ? 1 : 0);
-}
-
-static inline int   lexer_opcode_is_printable( lexer_opcode_t  opcode)
-{
-   return( ! lexer_opcode_is_unprintable( opcode) && ! lexer_opcode_is_state_or_error( opcode));
+   return( (lexer_code_get_code_kind( code) & lexer_user) ? 1 : 0);
 }
 
 
-
-static inline int   lexer_opcode_is_nonascii( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_normal( lexer_code_t  code)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_nonascii) ? 1 : 0);
+   return( (lexer_code_get_code_kind( code) & lexer_normal) ? 1 : 0);
 }
 
 
-static inline int   lexer_opcode_is_utf8( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_unprintable( lexer_code_t  code)
 {
-   return( lexer_opcode_get_opcode_kind( opcode) == (lexer_unprintable|lexer_nonascii));
+   return( (lexer_code_get_code_kind( code) & lexer_unprintable) ? 1 : 0);
 }
 
-
-static inline int   lexer_opcode_is_assignment( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_printable( lexer_code_t  code)
 {
-   return( lexer_opcode_get_opcode_kind( opcode) == lexer_assignment);
-}
-
-
-static inline int   lexer_opcode_is_comparison( lexer_opcode_t  opcode)
-{
-   return( lexer_opcode_get_opcode_kind( opcode) == lexer_comparison);
-}
-
-
-static inline int   lexer_opcode_is_multicharacter_start( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_multicharacter_start) ? 1 : 0);
-}
-
-
-static inline int   lexer_opcode_is_multicharacter( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_multicharacter) ? 1 : 0);
-}
-
-
-static inline int   lexer_opcode_is_unary_operator( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_unary_operator) ? 1 : 0);
-}
-
-
-static inline int   lexer_opcode_is_binary_operator( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_binary_operator) ? 1 : 0);
-}
-
-
-static inline int   lexer_opcode_is_ternary_operator( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_ternary_operator) ? 1 : 0);
-}
-
-static inline int   lexer_opcode_is_binary_or_ternary_operator( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & (lexer_binary_operator|lexer_ternary_operator)) ? 1 : 0);
-}
-
-
-static inline int   lexer_opcode_is_integer_operator( lexer_opcode_t  opcode)
-{
-   return( (lexer_opcode_get_opcode_kind( opcode) & lexer_integer_operator) ? 1 : 0);
+   return( ! lexer_code_is_unprintable( code) && ! lexer_code_is_state_or_error( code));
 }
 
 
 
-static inline int   lexer_opcode_is_operator( lexer_opcode_t  opcode)
+static inline int   lexer_code_is_nonascii( lexer_code_t  code)
 {
-   return( (lexer_opcode_get_opcode_kind( opcode) &
+   return( (lexer_code_get_code_kind( code) & lexer_nonascii) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_utf8( lexer_code_t  code)
+{
+   return( lexer_code_get_code_kind( code) == (lexer_unprintable|lexer_nonascii));
+}
+
+
+// that's <<= += = etc.
+static inline int   lexer_code_is_assignment( lexer_code_t  code)
+{
+   return( lexer_code_get_code_kind( code) == lexer_assignment);
+}
+
+// that's ++ and --
+static inline int   lexer_code_is_modifier( lexer_code_t  code)
+{
+   return( lexer_code_get_code_kind( code) == lexer_modifier);
+}
+
+
+static inline int   lexer_code_is_comparison( lexer_code_t  code)
+{
+   return( lexer_code_get_code_kind( code) == lexer_comparison);
+}
+
+
+static inline int   lexer_code_is_multicharacter_start( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_multicharacter_start) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_multicharacter( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_multicharacter) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_unary_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_unary_operator) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_binary_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_binary_operator) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_ternary_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_ternary_operator) ? 1 : 0);
+}
+
+static inline int   lexer_code_is_binary_or_ternary_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & (lexer_binary_operator|lexer_ternary_operator)) ? 1 : 0);
+}
+
+
+static inline int   lexer_code_is_integer_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) & lexer_integer_operator) ? 1 : 0);
+}
+
+
+
+static inline int   lexer_code_is_operator( lexer_code_t  code)
+{
+   return( (lexer_code_get_code_kind( code) &
             (lexer_unary_operator|lexer_binary_operator|lexer_ternary_operator))
                ? 1 : 0);
 }
@@ -562,17 +589,17 @@ static int   lexer_is_nonascii_character( unsigned char c)
 }
 
 
-static lexer_opcode_t   lexer_opcode_for_character( unsigned char c)
+static lexer_code_t   lexer_code_for_character( unsigned char c)
 {
-   extern lexer_opcode_t   lexer_ascii_to_opcode[ 256];
+   extern lexer_code_t   lexer_ascii_to_code[ 256];
 
-   return( lexer_ascii_to_opcode[ c]);
+   return( lexer_ascii_to_code[ c]);
 }
 
 
-static lexer_opcode_t   lexer_opcode_make( int precedence,
+static lexer_code_t   lexer_code_make( int precedence,
                                            enum lexer_operator_associativity lr,
-                                           enum lexer_opcode_kind kind,
+                                           enum lexer_code_kind kind,
                                            int value)
 {
    assert( precedence >= 1 && precedence < 16);
@@ -584,17 +611,17 @@ static lexer_opcode_t   lexer_opcode_make( int precedence,
 
 
 // used by cpp for ## concatenation, 0 means not a possible combinaitons
-lexer_opcode_t    lexer_opcode_concat( lexer_opcode_t a, lexer_opcode_t b);
+lexer_code_t    lexer_code_concat( lexer_code_t a, lexer_code_t b);
 
 char     *lexer_state_c_string_description( enum lexer_state state);
 char     *lexer_error_c_string_description( enum lexer_error error);
 char     *lexer_operator_c_string_description( enum lexer_operator error);
-size_t   lexer_opcode_c_string_description( lexer_opcode_t opcode, char *buf, size_t length);
+size_t   lexer_code_c_string_description( lexer_code_t code, char *buf, size_t length);
 
 int   lexer_state_for_c_string( uint8_t *s);
 int   lexer_error_for_c_string( uint8_t *s);
 
-unsigned int     lexer_opcode_get_index( lexer_opcode_t opcode);
-lexer_opcode_t   lexer_opcode_with_index( unsigned int index);
+unsigned int     lexer_code_get_index( lexer_code_t code);
+lexer_code_t   lexer_code_with_index( unsigned int index);
 
 #endif

@@ -15,12 +15,12 @@ size_t   lexer_token_c_string_description( struct lexer_token *t,
    // line
    char                                *sep;
 
-   used = lexer_opcode_c_string_description( t->opcode, &buf[ 0], length);
+   used = lexer_code_c_string_description( t->code, &buf[ 0], length);
 
-   switch( t->opcode)
+   switch( t->code)
    {
    default         :
-      if( lexer_opcode_is_utf8( t->opcode))
+      if( lexer_code_is_utf8( t->code))
          return( used);
 
       sep = "\"";

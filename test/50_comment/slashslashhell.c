@@ -31,7 +31,7 @@ int   main( void)
       _lexer_next( &l);
       callback( NULL, 0, &l);
    }
-   while( l.token.opcode != lexer_eof);
+   while( l.token.code != lexer_eof);
 
    lexer_done( &l);
    return( 0);

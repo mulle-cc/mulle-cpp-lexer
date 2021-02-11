@@ -7,9 +7,10 @@ are
 
 Token value              | Description
 -------------------------|--------------------
-`lexer_multiline_comment`      | A /* */ comment
-`lexer_eol_comment`            | A // comment
-`lexer_identifier`             | A type, variable, keyword
+`lexer_multiline_comment`| A /* */ comment
+`lexer_eol_comment`      | A // comment
+`lexer_identifier`       | A type, variable, keyword
+`lexer_utf8_identifier`  | FUTURE: A utf8 type or variable (can't be a keyword)
 `characters`             | A '' constant
 `string`                 | A "" string
 `number`                 | A floating point number
@@ -49,7 +50,7 @@ void   lex_demo( void)
    {
       _lexer_next( &l);
       t = _lexer_get_token( l);
-      printf( "%d\n", (int) _lexer_token_get_opcode( t));
+      printf( "%d\n", (int) _lexer_token_get_code( t));
    }
    while( ! _lexer_is_eof( &l));
 
@@ -74,7 +75,7 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
    struct lexer_token  *t;
 
    t = _lexer_get_token( l);
-   printf( "%d\n", (int) _lexer_token_get_opcode( t));
+   printf( "%d\n", (int) _lexer_token_get_code( t));
 }
 
 
@@ -94,14 +95,14 @@ The lexer token looks like this:
 ```
 struct lexer_token
 {
-   lexer_opcode_t            opcode;
+   lexer_code_t            code;
    struct lexer_rangearray   ranges;
    uintptr_t                 extra_newlines;  // only valid for lexer_ignored/multiline
 };
 ```
 
 The text that was tokenized is remembered in **ranges**. The token is given in
-the **opcode**.
+the **code**.
 
 
 

@@ -1,4 +1,3 @@
-
 #ifndef lexer_h__
 #define lexer_h__
 
@@ -42,7 +41,7 @@ struct lexer
    // ranges are not managed by the lexer though.
    //
    struct lexer_token     token;
-   uintptr_t              hash;  // valid if token.opcode is indentifier
+   uintptr_t              hash;  // valid if token.code is indentifier
 
    uintptr_t              line;
 
@@ -111,13 +110,13 @@ static inline struct lexer_token   *lexer_next_token( struct lexer *l)
 void   _lexer_trace_token( struct lexer *l, FILE *fp);
 
 
-static inline void   _lexer_ignore_until_cpp( struct lexer *l)
+static inline void   _lexer_set_ignore_until_cpp( struct lexer *l)
 {
    l->next_state = lexer_ignored;
 }
 
 
-static inline void   _lexer_unignore_until_cpp( struct lexer *l)
+static inline void   _lexer_unset_ignore_until_cpp( struct lexer *l)
 {
    l->next_state = lexer_unknown;
 }
@@ -125,45 +124,45 @@ static inline void   _lexer_unignore_until_cpp( struct lexer *l)
 
 static inline int   _lexer_is_logical_line_end( struct lexer *l)
 {
-   return( lexer_opcode_is_newline( l->token.opcode) ||
-           lexer_opcode_is_eof( l->token.opcode));
+   return( lexer_code_is_newline( l->token.code) ||
+           lexer_code_is_eof( l->token.code));
 
 }
 
 
 static inline int   _lexer_is_eof( struct lexer *l)
 {
-   return( lexer_opcode_is_eof( l->token.opcode));
+   return( lexer_code_is_eof( l->token.code));
 }
 
 
 static inline int   _lexer_is_space( struct lexer *l)
 {
-   return( lexer_opcode_is_space( l->token.opcode));
+   return( lexer_code_is_space( l->token.code));
 }
 
 
 static inline int   _lexer_is_space_or_comment( struct lexer *l)
 {
-   return( lexer_opcode_is_space_or_comment( l->token.opcode));
+   return( lexer_code_is_space_or_comment( l->token.code));
 }
 
 
 static inline int   _lexer_is_string( struct lexer *l)
 {
-   return( lexer_opcode_is_string( l->token.opcode));
+   return( lexer_code_is_string( l->token.code));
 }
 
 
 static inline int   _lexer_is_lozenge_string( struct lexer *l)
 {
-   return( lexer_opcode_is_lozenge_string( l->token.opcode));
+   return( lexer_code_is_lozenge_string( l->token.code));
 }
 
 
 static inline int   _lexer_is_identifier( struct lexer *l)
 {
-   return( lexer_opcode_is_identifier( l->token.opcode));
+   return( lexer_code_is_identifier( l->token.code));
 }
 
 
@@ -185,9 +184,9 @@ static inline int   _lexer_get_extra_newlines( struct lexer *l)
 
 }
 
-static inline lexer_opcode_t   _lexer_get_opcode( struct lexer *l)
+static inline lexer_code_t   _lexer_get_code( struct lexer *l)
 {
-   return( _lexer_token_get_opcode( &l->token));
+   return( _lexer_token_get_code( &l->token));
 }
 
 // this is the token start line
@@ -311,7 +310,7 @@ static inline void   _lexer_set_userinfo( struct lexer *l, void *userinfo)
 // TODO: since lexer token is always the same, we
 static inline void   _lexer_perform_callback( struct lexer *l)
 {
-   assert( l->token.opcode != lexer_unknown);
+   assert( l->token.code != lexer_unknown);
    (*l->output)( l->output_self, l->output_sel, l);
 }
 
@@ -333,7 +332,7 @@ int   lexer_write( struct lexer *l, char *filename);
 static inline uintptr_t
    _lexer_get_token_bytelength( struct lexer *l)
 {
-   return( _lexer_token_get_bytelength( &l->token));
+   return( _lexer_token_get_length( &l->token));
 }
 
 
