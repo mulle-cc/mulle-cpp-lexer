@@ -13,7 +13,7 @@ static void   test( int precedence, enum lexer_operator_associativity lr, enum l
 
    o_lr         = lexer_code_get_operator_associativity( code);
    o_precedence = lexer_code_get_operator_precedence( code);
-   o_kind       = lexer_code_get_code_kind( code);
+   o_kind       = lexer_code_get_kind( code);
    o_value      = lexer_code_get_value( code);
 
    printf( "%d, %d, %d, %d -> %x -> %d, %d, %d, %d\n",

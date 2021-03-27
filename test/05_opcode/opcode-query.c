@@ -11,7 +11,7 @@ static void   test( lexer_code_t code)
 
    o_lr         = lexer_code_get_operator_associativity( code);
    o_precedence = lexer_code_get_operator_precedence( code);
-   o_kind       = lexer_code_get_code_kind( code);
+   o_kind       = lexer_code_get_kind( code);
    o_value      = lexer_code_get_value( code);
 
    printf( "%08x -> %d, %d, %d, %d",

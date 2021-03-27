@@ -701,7 +701,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    assert( is_identifier_starter_characterclass( l->s_curr[ 0]));
    assert( l->token.code == lexer_identifier);
 
-   l->hash = _mulle_fnv1a_init();
+   l->hash = _mulle_fnv1a_init_32();
    while( l->s_curr < l->file_end)
    {
       c      = *l->s_curr++;
@@ -710,7 +710,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
       // in order of likelyhood
       if( is_identifier_characterclass( cclass))
       {
-         l->hash = _mulle_fnv1a_step( l->hash , (uintptr_t) c);
+         l->hash = _mulle_fnv1a_step_32( l->hash, (uintptr_t) c);
          continue;
       }
 
