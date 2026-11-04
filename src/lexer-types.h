@@ -213,7 +213,7 @@ static lexer_code_t   lexer_code_make_operator( int precedence,
 {
    assert( precedence >= 1 && precedence < 16);
    assert( lr == lexer_operator_associativity_left || lr == lexer_operator_associativity_right);
-   assert( type <= 0x1F);
+   assert( type <= 0xFFF);
    assert( value >= 0 && value <= 0xFF);
    return( _LEXER_OPERATOR_OPCODE( precedence, lr, type, 0, value));
 }
