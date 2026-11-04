@@ -348,11 +348,13 @@ enum lexer_operator_code
                                                                      lexer_operator_unary, '!'),
    lexer_gt           = LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE(  6, lexer_operator_associativity_left,
                                                                      lexer_operator_integer |
+                                                                     lexer_operator_binary |
                                                                      lexer_operator_comparison, '>'),  // comparison
    lexer_hash         = LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE(  1, lexer_operator_associativity_right,
                                                                      lexer_operator_binary, '#'),
    lexer_lt           = LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE(  6, lexer_operator_associativity_left,
                                                                      lexer_operator_integer |
+                                                                     lexer_operator_binary |
                                                                      lexer_operator_comparison, '<'),  // comparison
    lexer_minus        = LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE(  4, lexer_operator_associativity_left,
                                                                      lexer_operator_integer |
@@ -400,12 +402,15 @@ enum lexer_operator_code
                                                                          lexer_operator_assignment,      'e'),  // assignment
    lexer_eq_eq               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  7, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
+                                                                         lexer_operator_binary |
                                                                          lexer_operator_comparison,      'f'),  // comparison
    lexer_exclamation_eq      = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  7, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
+                                                                         lexer_operator_binary |
                                                                          lexer_operator_comparison,      'q'),  // comparison
    lexer_gt_eq               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  6, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
+                                                                         lexer_operator_binary |
                                                                          lexer_operator_comparison,      'g'),  // comparison
    lexer_gt_gt               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  5, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
@@ -416,6 +421,7 @@ enum lexer_operator_code
                                                                          lexer_operator_binary, 'j'),
    lexer_lt_eq               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  6, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
+                                                                         lexer_operator_binary |
                                                                          lexer_operator_comparison,      'k'),  // comparison
    lexer_lt_lt               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  5, lexer_operator_associativity_left,
                                                                          lexer_operator_integer |
