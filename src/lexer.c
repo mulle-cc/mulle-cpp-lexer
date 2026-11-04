@@ -1178,7 +1178,8 @@ static lexer_code_t   lexer_code_for_multichars( lexer_code_t code,
 //
 //
 //
-static enum lexer_state   grab_unknown( struct lexer *l)
+MULLE_C_STATIC_ALWAYS_INLINE
+enum lexer_state   grab_unknown( struct lexer *l)
 {
    int            c;
    int            d;
@@ -1347,7 +1348,12 @@ struct lexer_token   *_lexer_next( struct lexer *l)
    l->token.code = l->next_state;
    _lexer_token_start( &l->token, l->s_curr);
    assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
-   l->next_state = (*l->functions[ l->token.code])( l);
+   /* lexer_unknown is the common entry state; call its grabber directly so
+    * the compiler can inline it and skip the indirect call through the table */
+   if( l->token.code == lexer_unknown)
+      l->next_state = grab_unknown( l);
+   else
+      l->next_state = (*l->functions[ l->token.code])( l);
    _lexer_token_end( &l->token, l->s_curr);
    l->line += l->token.extra_newlines;
 #if defined( DEBUG) || defined( MULLE_TEST)
@@ -1410,7 +1416,10 @@ int   lexer_loop( struct lexer *l)
       l->token.code = l->next_state;
       _lexer_token_start( &l->token, l->s_curr);
       assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
-      l->next_state = (*l->functions[ l->token.code])( l);
+      if( l->token.code == lexer_unknown)
+         l->next_state = grab_unknown( l);
+      else
+         l->next_state = (*l->functions[ l->token.code])( l);
       _lexer_token_end( &l->token, l->s_curr);
       l->line += l->token.extra_newlines;
 
