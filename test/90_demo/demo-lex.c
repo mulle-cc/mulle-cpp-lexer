@@ -19,7 +19,7 @@ int   main( void)
    struct lexer        l;
    struct lexer_token  *t;
 
-   lexer_init( &l, (mulle_utf8_t *) "/* comment */\n"
+   lexer_init( &l, (char *) "/* comment */\n"
                                     "double foo( char *s)\n"
                                     "{ return( s == \"x\" ? 0.01 : '12' - 1); } // xxx\n",
                                     -1);

@@ -29,7 +29,7 @@ int   main( void)
    for( s = strings; *s; s++)
    {
       printf( "\"%s\" = {\n", *s);
-      lexer_init( &l, (mulle_utf8_t *) *s, -1);
+      lexer_init( &l, (char *) *s, -1);
       _lexer_set_callback( &l, callback, NULL, 0);
       do
       {

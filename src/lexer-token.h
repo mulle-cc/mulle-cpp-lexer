@@ -51,7 +51,6 @@ static inline void   _lexer_token_done( struct lexer_token *t)
 //   return( _lexer_rangearray_get_allocator( &l->ranges));
 //}
 
-
 static inline enum lexer_state   _lexer_token_get_state( struct lexer_token *t)
 {
    assert( t->code < 32);
@@ -63,8 +62,6 @@ static inline lexer_code_t   _lexer_token_get_code( struct lexer_token *t)
 {
    return( t->code);
 }
-
-
 
 
 // not super happy of those being here
@@ -181,7 +178,7 @@ static inline int
 
 
 static inline struct lexer_range *
-   _lexer_token_start( struct lexer_token *t, mulle_utf8_t *s)
+   _lexer_token_start( struct lexer_token *t, char *s)
 {
    struct lexer_range   *range;
 
@@ -199,7 +196,7 @@ static inline struct lexer_range *
 // empty ranges away.
 //
 static inline struct lexer_range *
-   _lexer_token_split( struct lexer_token *t, mulle_utf8_t *s1, mulle_utf8_t *s2)
+   _lexer_token_split( struct lexer_token *t, char *s1, char *s2)
 {
    struct lexer_range   *range;
 
@@ -227,7 +224,7 @@ static inline struct lexer_range *
 
 
 static inline struct lexer_range *
-   _lexer_token_end( struct lexer_token *t, mulle_utf8_t *s)
+   _lexer_token_end( struct lexer_token *t, char *s)
 {
    struct lexer_range   *range;
 
@@ -254,7 +251,7 @@ static inline size_t   _lexer_token_get_length( struct lexer_token *t)
 
 
 static inline size_t   _lexer_token_get_bytes( struct lexer_token *t,
-                                               mulle_utf8_t *dst,
+                                               char *dst,
                                                size_t max)
 {
    return( _lexer_rangearray_get_bytes( &t->ranges, dst, max));

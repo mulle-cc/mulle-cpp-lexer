@@ -50,12 +50,12 @@ struct lexer
    uintptr_t              *f_sentinel;
 
    // the buffer we are slow parsing
-   mulle_utf8_t           *s_curr;
+   char           *s_curr;
    // uint8_t              *s_sentinel;  // same as file_end
 
    // the complete buffer from start to end
-   mulle_utf8_t           *file_start;
-   mulle_utf8_t           *file_end;
+   char           *file_start;
+   char           *file_end;
 
    // callback for tokens
    lexer_callback         *output;
@@ -77,7 +77,7 @@ struct lexer
 };
 
 
-void   lexer_init( struct lexer *l, mulle_utf8_t *s, size_t length);
+void   lexer_init( struct lexer *l, char *s, size_t length);
 
 static inline void   lexer_init_data( struct lexer *l,
                                       struct mulle_utf8data data)
@@ -337,7 +337,7 @@ static inline uintptr_t
 
 
 static inline size_t
-   _lexer_get_token_bytes( struct lexer *l, mulle_utf8_t *dst, size_t max)
+   _lexer_get_token_bytes( struct lexer *l, char *dst, size_t max)
 {
    return( _lexer_token_get_bytes( &l->token, dst, max));
 }

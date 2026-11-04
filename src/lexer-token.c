@@ -31,8 +31,8 @@ size_t   lexer_token_c_string_description( struct lexer_token *t,
 
    case lexer_characters :
    case lexer_string     :
-   case lexer_truncated_string     :
-   case lexer_truncated_characters :
+   case lexer_error_truncated_string     :
+   case lexer_error_truncated_characters :
       sep = "";
       break;
    }

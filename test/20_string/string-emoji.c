@@ -17,7 +17,7 @@ int   main( void)
    struct lexer   l;
 
    // checks something that went wrong in MulleCPreprocessor
-   lexer_init( &l, (mulle_utf8_t *) "😝", -1);
+   lexer_init( &l, (char *) "😝", -1);
    _lexer_set_callback( &l, callback, NULL, 0);
    do
    {

@@ -25,7 +25,7 @@ int   main( void)
 {
    struct lexer   l;
 
-   lexer_init( &l, (mulle_utf8_t *) dots, -1);
+   lexer_init( &l, (char *) dots, -1);
    _lexer_set_callback( &l, callback, NULL, 0);
    do
    {

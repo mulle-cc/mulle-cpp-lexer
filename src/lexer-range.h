@@ -13,13 +13,13 @@
 
 struct lexer_range
 {
-   mulle_utf8_t   *start;
-   mulle_utf8_t   *end;       // end is exclusive: end - start == length
+   char   *start;
+   char   *end;       // end is exclusive: end - start == length
 };
 
 
 static inline struct lexer_range
-   lexer_range_make( mulle_utf8_t *start, size_t length)
+   lexer_range_make( char *start, size_t length)
 {
    return( (struct lexer_range) { .start = start, .end = &start[ length] });
 }
@@ -30,8 +30,8 @@ static inline struct lexer_range
    _lexer_range_make_cstring( char *s)
 {
    return( (struct lexer_range) {
-                                  .start = (mulle_utf8_t *) s,
-                                  .end   = (mulle_utf8_t *) &s[ strlen( s)]
+                                  .start = (char *) s,
+                                  .end   = (char *) &s[ strlen( s)]
                                 });
 }
 
@@ -45,7 +45,7 @@ static inline size_t   _lexer_range_get_length( struct lexer_range *range)
 
 
 static inline size_t   _lexer_range_get_bytes( struct lexer_range *range,
-                                               mulle_utf8_t *dst,
+                                               char *dst,
                                                size_t max)
 {
    ptrdiff_t   length;
@@ -213,7 +213,7 @@ static inline uintptr_t
 
 static inline size_t
    _lexer_rangearray_get_bytes( struct lexer_rangearray *array,
-                                mulle_utf8_t *dst,
+                                char *dst,
                                 size_t max)
 {
    struct lexer_range                   *p;
@@ -235,7 +235,7 @@ static inline size_t
 
 static inline size_t
    lexer_rangearray_get_bytes( struct lexer_rangearray *array,
-                               mulle_utf8_t *dst,
+                               char *dst,
                                size_t max)
 {
    if( ! array)

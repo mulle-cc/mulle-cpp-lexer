@@ -16,7 +16,7 @@ int   main( void)
 {
    struct lexer   l;
 
-   lexer_init( &l, (mulle_utf8_t *) ".0123456789"
+   lexer_init( &l, (char *) ".0123456789"
                                     "e+e-E+E-p+p-P+P-"
                                     "abcdefghijklmnopqrstuvwxyz"
                                     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

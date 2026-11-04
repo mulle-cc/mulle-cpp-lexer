@@ -14,7 +14,7 @@
 #pragma clang diagnostic ignored "-Wmultichar"
 
 // https://stackoverflow.com/questions/1301402/example-invalid-utf8-string
-static mulle_utf8_t   illegal_utf8[ 6] = { 0x0, 0xf0, 0x28, 0x8c, 0xbc, 0x00 };
+static char   illegal_utf8[ 6] = { 0x0, 0xf0, 0x28, 0x8c, 0xbc, 0x00 };
 
 
 void   _lexer_fileheader_init( struct lexer_fileheader *header,

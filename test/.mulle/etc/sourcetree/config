@@ -1,2 +1,2 @@
-mulle-testallocator;${MULLE_TESTALLOCATOR_NODETYPE:-tar};no-import,no-singlephase;1C795F81-E6BB-4990-9332-4825AAB557D9;${MULLE_TESTALLOCATOR_URL:-https://github.com/mulle-core/mulle-testallocator/archive/${MULLE_TAG}.tar.gz};;${MULLE_TESTALLOCATOR_TAG:-latest};;
 mulle-lexer;${MULLE_LEXER_NODETYPE:-tar};;B4810D06-208A-4D61-A9D5-7B491658A885;${MULLE_LEXER_URL:-https://github.com/mulle-cc/mulle-lexer/archive/${MULLE_TAG}.tar.gz};;${MULLE_LEXER_TAG:-latest};;
+mulle-testallocator;${MULLE_TESTALLOCATOR_NODETYPE:-tar};no-import,no-singlephase;1C795F81-E6BB-4990-9332-4825AAB557D9;${MULLE_TESTALLOCATOR_URL:-https://github.com/mulle-core/mulle-testallocator/archive/${MULLE_TAG}.tar.gz};;${MULLE_TESTALLOCATOR_TAG:-latest};;

@@ -7,7 +7,7 @@
 #ifdef U
 #undef U
 #endif
-#define U( x)  LEXER_OPCODE( lexer_unprintable|lexer_nonascii, x)
+#define U( x)  LEXER_OPCODE( lexer_kind_unprintable|lexer_kind_nonascii, x)
 
 #ifdef W
 #undef W
@@ -201,17 +201,17 @@ char  *lexer_error_c_string_description( enum lexer_error state)
 {
    switch( state)
    {
-   case lexer_truncated_characters         : return( "TRUNCATED_CHARACTERS");
-   case lexer_truncated_string             : return( "TRUNCATED_STRING");
-   case lexer_truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
-   case lexer_misplaced_continuation       : return( "MISPLACED_CONTINUATION");
-   case lexer_zero_character               : return( "ZERO_CHARACTER");
+   case lexer_error_truncated_characters         : return( "TRUNCATED_CHARACTERS");
+   case lexer_error_truncated_string             : return( "TRUNCATED_STRING");
+   case lexer_error_truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
+   case lexer_error_misplaced_continuation       : return( "MISPLACED_CONTINUATION");
+   case lexer_error_zero_character               : return( "ZERO_CHARACTER");
    }
    return( 0);
 }
 
 
-char  *lexer_operator_c_string_description( enum lexer_operator op)
+char  *lexer_operator_code_c_string_description( enum lexer_operator_code op)
 {
    switch( op)
    {
@@ -262,7 +262,7 @@ char  *lexer_operator_c_string_description( enum lexer_operator op)
 
 
 
-char  *lexer_normal_c_string_description( enum lexer_normal c)
+char  *lexer_normal_c_string_description( enum lexer_normal_code c)
 {
    switch( c)
    {
@@ -281,7 +281,7 @@ char  *lexer_normal_c_string_description( enum lexer_normal c)
 }
 
 
-char  *lexer_multicharacter_c_string_description( enum lexer_multicharacter c)
+char  *lexer_multichar_c_string_description( enum lexer_multichar_code c)
 {
    switch( c)
    {
@@ -485,15 +485,15 @@ int   lexer_error_for_c_string( uint8_t *s)
    switch( s[ 12])
    {
    case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)
-                        ? lexer_misplaced_continuation : -1);
+                        ? lexer_error_misplaced_continuation : -1);
    case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)
-                        ? lexer_truncated_characters : -1);
+                        ? lexer_error_truncated_characters : -1);
    case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)
-                        ? lexer_truncated_string     : -1);
+                        ? lexer_error_truncated_string     : -1);
    case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)
-                        ? lexer_truncated_multiline_comment : -1);
+                        ? lexer_error_truncated_multiline_comment : -1);
    case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)
-                        ? lexer_zero_character : -1);
+                        ? lexer_error_zero_character : -1);
    }
    return( -1);
 }
@@ -660,13 +660,13 @@ size_t   lexer_code_c_string_description( lexer_code_t code, char *buf, size_t l
       else
          if( lexer_code_is_operator( code))
          {
-            s    = lexer_operator_c_string_description( (enum lexer_operator) code);
+            s    = lexer_operator_code_c_string_description( (enum lexer_operator_code) code);
             info = "OPERATOR ";
          }
          else
-            if( lexer_code_is_multicharacter( code))
+            if( lexer_code_is_multichar( code))
             {
-               s = lexer_multicharacter_c_string_description( (enum lexer_multicharacter) code);
+               s = lexer_multichar_c_string_description( (enum lexer_multichar_code) code);
                info = "";
             }
             else

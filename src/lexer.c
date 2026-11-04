@@ -12,7 +12,7 @@ static inline int   lexer_peek_characters_ignoring_continuations( struct lexer *
                                                                   int *buf,
                                                                   int n)
 {
-   uint8_t   *s;
+   char      *s;
    int       *dst;
    int       *sentinel;
    int       c;
@@ -118,9 +118,9 @@ enum parse_continuation_result
 static enum parse_continuation_result
    parse_continuation_slow( struct lexer *l)
 {
-   uint8_t   *s;
+   char      *s;
    int       c;
-   uint8_t   *s1;
+   char      *s1;
 
    s1 = &l->s_curr[ -1];
    // assert that we are after a valid continuation character, as we expect
@@ -168,9 +168,9 @@ static enum parse_continuation_result
 
 static enum lexer_state   grab_eol_comment( struct lexer *l)
 {
-   uint8_t        *sentinel;
+   char           *sentinel;
    uint8_t        c;
-   uint8_t        *s;
+   char           *s;
    uintptr_t      r;
    unsigned int   i;
 
@@ -232,7 +232,7 @@ slow:
 
 static enum lexer_state   grab_multiline_comment( struct lexer *l)
 {
-   uint8_t        *sentinel;
+   char           *sentinel;
    uint8_t        c;
    uintptr_t      r;
    unsigned int   i;
@@ -289,7 +289,7 @@ slow:
 
       if( l->s_curr == l->file_end)
       {
-         l->token.code = lexer_truncated_multiline_comment;
+         l->token.code = lexer_error_truncated_multiline_comment;
          return( lexer_eof);
       }
 
@@ -335,8 +335,8 @@ slow:
 // untested!!
 static enum lexer_state   grab_ignored( struct lexer *l)
 {
-   uint8_t        *preceeding;
-   uint8_t        *sentinel;
+   char           *preceeding;
+   char           *sentinel;
    uint8_t        c;
    uintptr_t      r;
    unsigned int   i;
@@ -462,12 +462,12 @@ static enum lexer_state   grab_characters_slow( struct lexer *l)
       }
    }
 
-   l->token.code = lexer_truncated_characters;
+   l->token.code = lexer_error_truncated_characters;
    return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.code = lexer_truncated_characters;
+   l->token.code = lexer_error_truncated_characters;
    return( lexer_unknown);
 }
 
@@ -528,12 +528,12 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
       }
    }
 
-   l->token.code = lexer_truncated_string;
+   l->token.code = lexer_error_truncated_string;
    return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.code = lexer_truncated_string;
+   l->token.code = lexer_error_truncated_string;
    return( lexer_unknown);
 }
 
@@ -562,18 +562,19 @@ static enum lexer_state   grab_lozenge_string_slow( struct lexer *l)
       }
    }
 
-   l->token.code = lexer_truncated_string;
+   l->token.code = lexer_error_truncated_string;
    return( lexer_eof);
 
 missing_closing_quote:
 unexpected_nl:
-   l->token.code = lexer_truncated_string;
+   l->token.code = lexer_error_truncated_string;
    return( lexer_unknown);
 }
 
 
 /*
-   An lexer_identifier is the same as an lexer_identifier in C: any sequence of letters,
+   An lexer_identifier is the same as an lexer_identifier in C:
+   any sequence of letters,
    digits, or underscores, which begins with a letter or underscore. Keywords
    of C have no significance to the preprocessor; they are ordinary
    identifiers. You can define a macro whose name is a keyword, for instance.
@@ -890,7 +891,7 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
 {
    int        c;
    int        code;
-   uint8_t    *preceeding;
+   char       *preceeding;
 
    while( l->s_curr < l->file_end)
    {
@@ -939,7 +940,7 @@ static enum lexer_state   reached_eof( struct lexer *l)
 
 // may return either an code or the following states
 // lexer_number, lexer_multiline_comment, lexer_eol_comment
-static lexer_code_t   lexer_code_for_multicharacters( lexer_code_t code,
+static lexer_code_t   lexer_code_for_multichars( lexer_code_t code,
                                                           int *peeked,
                                                           int n,
                                                           int *used)
@@ -1154,15 +1155,15 @@ static lexer_code_t   lexer_code_for_multicharacters( lexer_code_t code,
 //
 static enum lexer_state   grab_unknown( struct lexer *l)
 {
-   int               c;
-   int               d;
-   uint8_t           *preceeding;
-   uint8_t           *start;
-   lexer_code_t    code;
-   int               peeked[ 3];
-   int               i;
-   int               n;
-   int               used;
+   int            c;
+   int            d;
+   char           *preceeding;
+   char           *start;
+   lexer_code_t   code;
+   int            peeked[ 3];
+   int            i;
+   int            n;
+   int            used;
 
    while( l->s_curr < l->file_end)
    {
@@ -1188,7 +1189,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
 
       l->s_curr++;
       // otherwise just pass through, unless it could be a multichar code
-      if( ! lexer_code_is_multicharacter_start( code))
+      if( ! lexer_code_is_multichar_start( code))
       {
          if( code != lexer_backslash)
          {
@@ -1201,7 +1202,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          switch( parse_continuation_slow( l))
          {
          case eof_continuation :
-            l->token.code = lexer_misplaced_continuation;
+            l->token.code = lexer_error_misplaced_continuation;
             return( lexer_eof);
 
          case just_a_backslash :
@@ -1226,7 +1227,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       }
 
 
-      // multicharacter
+      // multichar
       // these can have continuations, we peek two characters ahead but
       // don't do continuations as of yet
       n  = lexer_peek_characters_ignoring_continuations( l, peeked, 2);
@@ -1241,7 +1242,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          return( lexer_unknown);  // isn't eof for sure ?
       }
 
-      l->token.code = lexer_code_for_multicharacters( code, peeked, n, &used);
+      l->token.code = lexer_code_for_multichars( code, peeked, n, &used);
 
       /* starting line with '#' is special line for cpp */
       switch( l->token.code)
@@ -1270,7 +1271,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
             switch( parse_continuation_slow( l))
             {
             case eof_continuation :
-               l->token.code = lexer_misplaced_continuation;
+               l->token.code = lexer_error_misplaced_continuation;
                return( lexer_eof);
             case just_a_backslash :
                l->token.code = code;
@@ -1403,7 +1404,7 @@ int   lexer_loop( struct lexer *l)
 /*
  *
  */
-void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
+void   lexer_init( struct lexer *l, char *s, uintptr_t length)
 {
    if( ! l)
       return;
@@ -1411,12 +1412,12 @@ void   lexer_init( struct lexer *l, mulle_utf8_t *s, uintptr_t length)
    _lexer_token_init( &l->token, NULL);
 
    if( ! s)
-      s = (mulle_utf8_t *) "";
+      s = (char *) "";
    if( length == -1)
       length = mulle_utf8_strlen( s);
 
    l->file_start = s;
-   l->file_end   = &((mulle_utf8_t *) s)[ length];
+   l->file_end   = &((char *) s)[ length];
    l->f_sentinel = (uintptr_t *) ((uintptr_t) l->file_end & ~(alignof( uintptr_t) - 1));
    l->s_curr     = s;
 

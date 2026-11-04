@@ -6,7 +6,7 @@ static void   test( lexer_code_t code)
 {
    enum lexer_operator_associativity   o_lr;
    int                                 o_precedence;
-   enum lexer_code_kind              o_kind;
+   enum lexer_kind                     o_kind;
    int                                 o_value;
 
    o_lr         = lexer_code_get_operator_associativity( code);
@@ -39,10 +39,10 @@ static void   test( lexer_code_t code)
       printf( " modifier");
    if( lexer_code_is_comparison( code))
       printf( " comparison");
-   if( lexer_code_is_multicharacter_start( code))
-      printf( " multicharacter_start");
-   if( lexer_code_is_multicharacter( code))
-      printf( " multicharacter");
+   if( lexer_code_is_multichar_start( code))
+      printf( " multichar_start");
+   if( lexer_code_is_multichar( code))
+      printf( " multichar");
    if( lexer_code_is_unary_operator( code))
       printf( " unary");
    if( lexer_code_is_binary_operator( code))

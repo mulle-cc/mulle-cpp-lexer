@@ -25,7 +25,7 @@ int   main( void)
    struct lexer   l;
 
    // known hash is 0xacf38390
-   lexer_init( &l, (mulle_utf8_t *) "for", -1);
+   lexer_init( &l, (char *) "for", -1);
    _lexer_set_callback( &l, callback, NULL, 0);
    do
    {
@@ -36,7 +36,7 @@ int   main( void)
 
    lexer_done( &l);
 
-   lexer_init( &l, (mulle_utf8_t *) "abcdefghijklmnopqrstuvwxyz"
+   lexer_init( &l, (char *) "abcdefghijklmnopqrstuvwxyz"
                                     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                                     "0123456789"
                                     "_$", -1);
