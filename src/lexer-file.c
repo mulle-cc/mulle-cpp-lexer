@@ -444,7 +444,7 @@ static void  _lexer_filereader_init( struct _lexer_filereader *reader,
 void  _lexer_filelexer_init( struct lexer_filelexer *p,
                              struct lexer_file *f)
 {
-   lexer_init_data( &p->l, _lexer_file_get_chars_data( f));
+   lexer_init_data( &p->l, _lexer_file_get_chars_data( f), NULL);
    _lexer_filereader_init( &p->r, f);
 
    switch( f->header.type)

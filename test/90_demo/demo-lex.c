@@ -22,7 +22,7 @@ int   main( void)
    lexer_init( &l, (char *) "/* comment */\n"
                                     "double foo( char *s)\n"
                                     "{ return( s == \"x\" ? 0.01 : '12' - 1); } // xxx\n",
-                                    -1);
+                                    -1, NULL);
    do
    {
       _lexer_next( &l);

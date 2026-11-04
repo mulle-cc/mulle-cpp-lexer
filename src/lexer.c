@@ -1426,12 +1426,13 @@ int   lexer_loop( struct lexer *l)
 /*
  *
  */
-void   lexer_init( struct lexer *l, char *s, uintptr_t length)
+void   lexer_init( struct lexer *l, char *s, uintptr_t length,
+                   struct mulle_allocator *allocator)
 {
    if( ! l)
       return;
 
-   _lexer_token_init( &l->token, NULL);
+   _lexer_token_init( &l->token, allocator);
 
    if( ! s)
       s = (char *) "";

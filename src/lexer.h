@@ -77,12 +77,14 @@ struct lexer
 };
 
 
-void   lexer_init( struct lexer *l, char *s, size_t length);
+void   lexer_init( struct lexer *l, char *s, size_t length,
+                   struct mulle_allocator *allocator);
 
 static inline void   lexer_init_data( struct lexer *l,
-                                      struct mulle_utf8data data)
+                                      struct mulle_utf8data data,
+                                      struct mulle_allocator *allocator)
 {
-   lexer_init( l, data.characters, data.length);
+   lexer_init( l, data.characters, data.length, allocator);
 }
 
 

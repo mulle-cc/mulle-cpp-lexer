@@ -38,7 +38,7 @@ int   main( void)
    for( s = operators; *s; s++)
    {
       printf( "\"%s\" = {\n", *s);
-      lexer_init( &l, (char *) *s, -1);
+      lexer_init( &l, (char *) *s, -1, NULL);
       _lexer_set_callback( &l, callback, NULL, 0);
       do
       {

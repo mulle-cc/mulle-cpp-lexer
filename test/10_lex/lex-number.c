@@ -20,7 +20,7 @@ int   main( void)
                                     "e+e-E+E-p+p-P+P-"
                                     "abcdefghijklmnopqrstuvwxyz"
                                     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                                    "_", -1);
+                                    "_", -1, NULL);
    _lexer_set_callback( &l, callback, NULL, 0);
    do
    {

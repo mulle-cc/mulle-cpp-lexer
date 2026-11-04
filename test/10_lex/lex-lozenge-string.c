@@ -16,7 +16,7 @@ int   main( void)
 {
    struct lexer   l;
 
-   lexer_init( &l, (char *) "<VfL Bochum>", -1);
+   lexer_init( &l, (char *) "<VfL Bochum>", -1, NULL);
    _lexer_set_callback( &l, callback, NULL, 0);
    _lexer_set_parses_lozenge_string( &l, 1);
    do

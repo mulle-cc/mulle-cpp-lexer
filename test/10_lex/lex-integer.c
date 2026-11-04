@@ -16,7 +16,7 @@ int   main( void)
 {
    struct lexer   l;
 
-   lexer_init( &l, (char *) "0123456789", -1);
+   lexer_init( &l, (char *) "0123456789", -1, NULL);
    _lexer_set_callback( &l, callback, NULL, 0);
    do
    {
