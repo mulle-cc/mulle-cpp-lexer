@@ -332,10 +332,34 @@ slow:
 }
 
 
+// '#' is at the start of a line, if only spaces and tabs preceed it
+static int   lexer_is_at_line_start( struct lexer *l, uint8_t *hash)
+{
+   uint8_t   *p;
+
+   p = hash - 1;
+   while( p >= (uint8_t *) l->file_start)
+   {
+      switch( *p)
+      {
+      case ' '  :
+      case '\t' :
+         --p;
+         continue;
+      case '\r' :
+      case '\n' :
+         return( 1);
+      default   :
+         return( 0);
+      }
+   }
+   return( 1);
+}
+
+
 // untested!!
 static enum lexer_state   grab_ignored( struct lexer *l)
 {
-   char           *preceeding;
    char           *sentinel;
    uint8_t        c;
    uintptr_t      r;
@@ -355,8 +379,7 @@ slow:
          switch( c)
          {
          case '#'  :
-            preceeding = &l->s_curr[ -2];
-            if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
+            if( lexer_is_at_line_start( l, (uint8_t *) &l->s_curr[ -1]))
             {
                /* special line for cpp */
                l->token.code = lexer_cpp;
@@ -880,6 +903,15 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
       }
 
       --l->s_curr;
+
+      // whitespace at the beginning of a line, followed by '#': the
+      // whitespace belongs to the cpp directive line and is not a token
+      if( c == '#' && lexer_is_at_line_start( l, (uint8_t *) &l->s_curr[ 0]))
+      {
+         l->token.code = lexer_ignored;
+         return( lexer_unknown);
+      }
+
       code = lexer_code_for_character( c);
       return( lexer_code_is_state( code) ? (enum lexer_state) code : lexer_unknown);
    }
@@ -890,8 +922,6 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
 static enum lexer_state   grab_ignored_slow( struct lexer *l)
 {
    int        c;
-   int        code;
-   char       *preceeding;
 
    while( l->s_curr < l->file_end)
    {
@@ -904,8 +934,7 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
          continue;
 
       case '#'  :
-         preceeding = &l->s_curr[ -2];
-         if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
+         if( lexer_is_at_line_start( l, (uint8_t *) &l->s_curr[ -1]))
          {
             l->s_curr--;
             return( lexer_cpp);  // cpp will have to reset this
@@ -1157,8 +1186,6 @@ static enum lexer_state   grab_unknown( struct lexer *l)
 {
    int            c;
    int            d;
-   char           *preceeding;
-   char           *start;
    lexer_code_t   code;
    int            peeked[ 3];
    int            i;
@@ -1253,8 +1280,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
          return( (*l->functions[ lexer_number])( l));
 
       case lexer_hash :
-         preceeding = &l->s_curr[ -2];
-         if( preceeding < l->file_start || *preceeding == '\r' || *preceeding == '\n')
+         if( lexer_is_at_line_start( l, (uint8_t *) &l->s_curr[ -1]))
             l->token.code = lexer_cpp;
          return( lexer_unknown);
       }
