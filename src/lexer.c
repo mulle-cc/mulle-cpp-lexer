@@ -187,7 +187,7 @@ slow:
          sentinel = l->file_end;
       while( l->s_curr < sentinel)
       {
-         c = *l->s_curr++;
+         c = (unsigned char) *l->s_curr++;
          switch( c)
          {
          case '\r' :
@@ -252,7 +252,7 @@ slow:
 
       while( l->s_curr < sentinel)
       {
-         c = *l->s_curr++;
+         c = (unsigned char) *l->s_curr++;
          switch( c)
          {
          case '\r' :
@@ -272,7 +272,7 @@ slow:
                // matched '*/'  now dial up to '/' passing continuations
                do
                {
-                  c = *l->s_curr++; // read continuations up till '/'
+                  c = (unsigned char) *l->s_curr++; // read continuations up till '/'
                   switch( c)
                   {
                   case '\r' :
@@ -375,7 +375,7 @@ slow:
          sentinel = l->file_end;
       while( l->s_curr < sentinel)
       {
-         c = *l->s_curr++;
+         c = (unsigned char) *l->s_curr++;
          switch( c)
          {
          case '#'  :
@@ -455,7 +455,7 @@ static enum lexer_state   grab_characters_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case '\r' :
@@ -519,7 +519,7 @@ static enum lexer_state   grab_string_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case '\r' :
@@ -572,7 +572,7 @@ static enum lexer_state   grab_lozenge_string_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case '\r' :
@@ -670,8 +670,7 @@ static inline int   is_identifier_characterclass( int cclass)
 
 static inline int   is_identifier_character( int c)
 {
-   assert( c >= 0 && c < 256);
-   return( is_identifier_characterclass( characterclasses[ c]));
+   return( is_identifier_characterclass( characterclasses[ (unsigned char) c]));
 }
 
 
@@ -682,8 +681,7 @@ static inline int   is_digit_characterclass( int cclass)
 
 static inline int   is_digit_character( int c)
 {
-   assert( c >= 0 && c < 256);
-   return( is_digit_characterclass( characterclasses[ c]));
+   return( is_digit_characterclass( characterclasses[ (unsigned char) c]));
 }
 
 
@@ -694,8 +692,7 @@ static inline int   is_letter_characterclass( int cclass)
 
 static inline int   is_letter_character( int c)
 {
-   assert( c >= 0 && c < 256);
-   return( is_letter_characterclass( characterclasses[ c]));
+   return( is_letter_characterclass( characterclasses[ (unsigned char) c]));
 }
 
 
@@ -706,8 +703,7 @@ static inline int   is_identifier_starter_characterclass( int cclass)
 
 static inline int   is_identifier_starter_character( int c)
 {
-   assert( c >= 0 && c < 256);
-   return( is_identifier_starter_characterclass( characterclasses[ c]));
+   return( is_identifier_starter_characterclass( characterclasses[ (unsigned char) c]));
 }
 
 
@@ -729,7 +725,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    while( l->s_curr < l->file_end)
    {
       c      = *l->s_curr++;
-      cclass = characterclasses[ c];
+      cclass = characterclasses[ (unsigned char) c];
 
       // in order of likelyhood
       if( is_identifier_characterclass( cclass))
@@ -785,7 +781,7 @@ static enum lexer_state   grab_number_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case ' '  :
@@ -861,7 +857,7 @@ static enum lexer_state   grab_newline_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case '\r' :
@@ -888,7 +884,7 @@ static enum lexer_state   grab_whitespace_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case ' '  :
@@ -925,7 +921,7 @@ static enum lexer_state   grab_ignored_slow( struct lexer *l)
 
    while( l->s_curr < l->file_end)
    {
-      c = *l->s_curr++;
+      c = (unsigned char) *l->s_curr++;
       switch( c)
       {
       case '\r' :
@@ -1291,7 +1287,7 @@ static enum lexer_state   grab_unknown( struct lexer *l)
       //
       for( i = 0; i < used;)
       {
-         c = *l->s_curr++;
+         c = (unsigned char) *l->s_curr++;
          if( c == '\\')
          {
             switch( parse_continuation_slow( l))
