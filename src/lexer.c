@@ -781,6 +781,9 @@ static enum mulle_cpp_lexer_state   grab_identifier_slow( struct mulle_cpp_lexer
       }
 
       assert( cclass == C);
+      /* parse_continuation_slow expects the cursor past the backslash, as
+       * every other caller has already consumed it */
+      l->s_curr = (char *) &p[ 1];
       if( parse_continuation_slow( l) != did_parse_continuation)
          return( mulle_cpp_lexer_unknown);
 
