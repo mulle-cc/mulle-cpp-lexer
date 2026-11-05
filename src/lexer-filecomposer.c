@@ -12,7 +12,7 @@
 /*
  *
  */
-void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
+void  _mulle_cpp_lexer_filecomposer_init( struct mulle_cpp_lexer_filecomposer *file,
                                 struct mulle_utf8data source,
                                 int type,  // mos
                                 struct mulle_allocator *allocator)
@@ -29,9 +29,9 @@ void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
 
    switch( type)
    {
-   case 16 : _lexer_filecomposer_init16( file, source, allocator); break;
-   case 32 : _lexer_filecomposer_init32( file, source, allocator); break;
-   case 64 : _lexer_filecomposer_init64( file, source, allocator); break;
+   case 16 : _mulle_cpp_lexer_filecomposer_init16( file, source, allocator); break;
+   case 32 : _mulle_cpp_lexer_filecomposer_init32( file, source, allocator); break;
+   case 64 : _mulle_cpp_lexer_filecomposer_init64( file, source, allocator); break;
    default : abort();
    }
 }
@@ -39,40 +39,40 @@ void  _lexer_filecomposer_init( struct lexer_filecomposer *file,
 //
 // this produces a lexer16_file from the lexer
 //
-static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
+static void   _loop16( struct mulle_cpp_lexer_filecomposer *composer, struct mulle_cpp_lexer *l)
 {
-   enum lexer_state                    next_state;
-   struct lexer_range                  r;
-   struct lexer_filetoken16            *token16;
-   struct lexer_filerange16            *range16;
-   struct lexer_rangearrayenumerator   rover;
+   enum mulle_cpp_lexer_state                    next_state;
+   struct mulle_cpp_lexer_range                  r;
+   struct mulle_cpp_lexer_filetoken16            *token16;
+   struct mulle_cpp_lexer_filerange16            *range16;
+   struct mulle_cpp_lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = lexer_unknown;
+   next_state = mulle_cpp_lexer_unknown;
 
    for(;;)
    {
       l->token.code = next_state;
-      if( next_state == lexer_eof)
+      if( next_state == mulle_cpp_lexer_eof)
          return;
 
-      _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      _mulle_cpp_lexer_token_start( &l->token, l->s_curr);
+      assert( l->token.code >= mulle_cpp_lexer_unknown && l->token.code < n_mulle_cpp_lexer_states);
       next_state     = (*l->functions[ l->token.code])( l);
-      if( ! _lexer_token_end( &l->token, l->s_curr))
+      if( ! _mulle_cpp_lexer_token_end( &l->token, l->s_curr))
          continue;
 
-      token16           = _lexer_filecomposer_allocate_token( composer);
+      token16           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
       token16->code   = l->token.code;
       token16->n_ranges = 0;
 
-      rover = lexer_rangearray_enumerate( &l->token.ranges);
-      while( _lexer_rangearrayenumerator_next( &rover, &r))
+      rover = mulle_cpp_lexer_rangearray_enumerate( &l->token.ranges);
+      while( _mulle_cpp_lexer_rangearrayenumerator_next( &rover, &r))
       {
-         range16 = _lexer_filecomposer_allocate_range( composer);
+         range16 = _mulle_cpp_lexer_filecomposer_allocate_range( composer);
 
          start = r.start - l->file_start;
          end   = r.end   - l->file_start;
@@ -84,18 +84,18 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
 
          token16->n_ranges++;
       }
-      lexer_rangearrayenumerator_done( &rover);
+      mulle_cpp_lexer_rangearrayenumerator_done( &rover);
 
-      if( _lexer_has_hash( l))
+      if( _mulle_cpp_lexer_has_hash( l))
       {
-         hash_p  = _lexer_filecomposer_allocate_hash( composer);
-         *hash_p = _lexer_get_hash( l);
+         hash_p  = _mulle_cpp_lexer_filecomposer_allocate_hash( composer);
+         *hash_p = _mulle_cpp_lexer_get_hash( l);
       }
 
-      if( _lexer_has_extra_newlines( l))
+      if( _mulle_cpp_lexer_has_extra_newlines( l))
       {
-         newlines_p  = _lexer_filecomposer_allocate_newlines( composer);
-         *newlines_p = _lexer_get_extra_newlines( l);
+         newlines_p  = _mulle_cpp_lexer_filecomposer_allocate_newlines( composer);
+         *newlines_p = _mulle_cpp_lexer_get_extra_newlines( l);
       }
    }
 }
@@ -104,39 +104,39 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
 //
 // this produces a lexer32_file from the lexer
 //
-static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
+static void   _loop32( struct mulle_cpp_lexer_filecomposer *composer, struct mulle_cpp_lexer *l)
 {
-   enum lexer_state                    next_state;
-   struct lexer_range                  r;
-   struct lexer_filetoken32            *token32;
-   struct lexer_filerange32            *range32;
-   struct lexer_rangearrayenumerator   rover;
+   enum mulle_cpp_lexer_state                    next_state;
+   struct mulle_cpp_lexer_range                  r;
+   struct mulle_cpp_lexer_filetoken32            *token32;
+   struct mulle_cpp_lexer_filerange32            *range32;
+   struct mulle_cpp_lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = lexer_unknown;
+   next_state = mulle_cpp_lexer_unknown;
    for(;;)
    {
       l->token.code = next_state;
-      if( next_state == lexer_eof)
+      if( next_state == mulle_cpp_lexer_eof)
          return;
 
-      _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      _mulle_cpp_lexer_token_start( &l->token, l->s_curr);
+      assert( l->token.code >= mulle_cpp_lexer_unknown && l->token.code < n_mulle_cpp_lexer_states);
       next_state     = (*l->functions[ l->token.code])( l);
-      if( ! _lexer_token_end( &l->token, l->s_curr))
+      if( ! _mulle_cpp_lexer_token_end( &l->token, l->s_curr))
          continue;
 
-      token32           = _lexer_filecomposer_allocate_token( composer);
+      token32           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
       token32->code   = l->token.code;
       token32->n_ranges = 0;
 
-      rover = lexer_rangearray_enumerate( &l->token.ranges);
-      while( _lexer_rangearrayenumerator_next( &rover, &r))
+      rover = mulle_cpp_lexer_rangearray_enumerate( &l->token.ranges);
+      while( _mulle_cpp_lexer_rangearrayenumerator_next( &rover, &r))
       {
-         range32 = _lexer_filecomposer_allocate_range( composer);
+         range32 = _mulle_cpp_lexer_filecomposer_allocate_range( composer);
 
          start = r.start - l->file_start;
          end   = r.end   - l->file_start;
@@ -149,18 +149,18 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
 
          token32->n_ranges++;
       }
-      lexer_rangearrayenumerator_done( &rover);
+      mulle_cpp_lexer_rangearrayenumerator_done( &rover);
 
-      if( _lexer_has_hash( l))
+      if( _mulle_cpp_lexer_has_hash( l))
       {
-         hash_p  = _lexer_filecomposer_allocate_hash( composer);
-         *hash_p = _lexer_get_hash( l);
+         hash_p  = _mulle_cpp_lexer_filecomposer_allocate_hash( composer);
+         *hash_p = _mulle_cpp_lexer_get_hash( l);
       }
 
-      if( _lexer_has_extra_newlines( l))
+      if( _mulle_cpp_lexer_has_extra_newlines( l))
       {
-         newlines_p  = _lexer_filecomposer_allocate_newlines( composer);
-         *newlines_p = _lexer_get_extra_newlines( l);
+         newlines_p  = _mulle_cpp_lexer_filecomposer_allocate_newlines( composer);
+         *newlines_p = _mulle_cpp_lexer_get_extra_newlines( l);
       }
    }
 }
@@ -169,39 +169,39 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
 //
 // this produces a lexer64_file from the lexer
 //
-static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
+static void   _loop64( struct mulle_cpp_lexer_filecomposer *composer, struct mulle_cpp_lexer *l)
 {
-   enum lexer_state                    next_state;
-   struct lexer_range                  r;
-   struct lexer_filetoken64            *token64;
-   struct lexer_filerange64            *range64;
-   struct lexer_rangearrayenumerator   rover;
+   enum mulle_cpp_lexer_state                    next_state;
+   struct mulle_cpp_lexer_range                  r;
+   struct mulle_cpp_lexer_filetoken64            *token64;
+   struct mulle_cpp_lexer_filerange64            *range64;
+   struct mulle_cpp_lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
-   next_state = lexer_unknown;
+   next_state = mulle_cpp_lexer_unknown;
    for(;;)
    {
       l->token.code = next_state;
-      if( next_state == lexer_eof)
+      if( next_state == mulle_cpp_lexer_eof)
          return;
 
-      _lexer_token_start( &l->token, l->s_curr);
-      assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+      _mulle_cpp_lexer_token_start( &l->token, l->s_curr);
+      assert( l->token.code >= mulle_cpp_lexer_unknown && l->token.code < n_mulle_cpp_lexer_states);
       next_state     = (*l->functions[ l->token.code])( l);
-      if( ! _lexer_token_end( &l->token, l->s_curr))
+      if( ! _mulle_cpp_lexer_token_end( &l->token, l->s_curr))
          continue;
 
-      token64           = _lexer_filecomposer_allocate_token( composer);
+      token64           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
       token64->code   = l->token.code;
       token64->n_ranges = 0;
 
-      rover = lexer_rangearray_enumerate( &l->token.ranges);
-      while( _lexer_rangearrayenumerator_next( &rover, &r))
+      rover = mulle_cpp_lexer_rangearray_enumerate( &l->token.ranges);
+      while( _mulle_cpp_lexer_rangearrayenumerator_next( &rover, &r))
       {
-         range64 = _lexer_filecomposer_allocate_range( composer);
+         range64 = _mulle_cpp_lexer_filecomposer_allocate_range( composer);
 
          start = r.start - l->file_start;
          end   = r.end   - l->file_start;
@@ -213,25 +213,25 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
 
          token64->n_ranges++;
       }
-      lexer_rangearrayenumerator_done( &rover);
+      mulle_cpp_lexer_rangearrayenumerator_done( &rover);
 
 
-      if( _lexer_has_hash( l))
+      if( _mulle_cpp_lexer_has_hash( l))
       {
-         hash_p  = _lexer_filecomposer_allocate_hash( composer);
-         *hash_p = _lexer_get_hash( l);
+         hash_p  = _mulle_cpp_lexer_filecomposer_allocate_hash( composer);
+         *hash_p = _mulle_cpp_lexer_get_hash( l);
       }
 
-      if( _lexer_has_extra_newlines( l))
+      if( _mulle_cpp_lexer_has_extra_newlines( l))
       {
-         newlines_p  = _lexer_filecomposer_allocate_newlines( composer);
-         *newlines_p = _lexer_get_extra_newlines( l);
+         newlines_p  = _mulle_cpp_lexer_filecomposer_allocate_newlines( composer);
+         *newlines_p = _mulle_cpp_lexer_get_extra_newlines( l);
       }
    }
 }
 
 
-int   lexer_filecomposer_loop( struct lexer_filecomposer *composer, struct lexer *l)
+int   mulle_cpp_lexer_filecomposer_loop( struct mulle_cpp_lexer_filecomposer *composer, struct mulle_cpp_lexer *l)
 {
    int         rval;
    ptrdiff_t   source_size;
@@ -242,7 +242,7 @@ int   lexer_filecomposer_loop( struct lexer_filecomposer *composer, struct lexer
       return( -1);
    }
 
-   // run until we hit lexer_eof or fatal
+   // run until we hit mulle_cpp_lexer_eof or fatal
    rval = setjmp( l->env);
    if( rval)
       return( rval - 2);
@@ -260,14 +260,14 @@ int   lexer_filecomposer_loop( struct lexer_filecomposer *composer, struct lexer
 }
 
 
-int   lexer_filecomposer_write( struct lexer_filecomposer *composer,
+int   mulle_cpp_lexer_filecomposer_write( struct mulle_cpp_lexer_filecomposer *composer,
                                 char *filename)
 {
    FILE                      *fp;
    size_t                    total;
    size_t                    written;
    size_t                    length;
-   struct lexer_fileheader   header;
+   struct mulle_cpp_lexer_fileheader   header;
 
    if( ! composer || ! filename || ! filename[ 0])
    {
@@ -279,13 +279,13 @@ int   lexer_filecomposer_write( struct lexer_filecomposer *composer,
    if( ! fp)
       return( -1);
 
-   _lexer_fileheader_init( &header, composer);
+   _mulle_cpp_lexer_fileheader_init( &header, composer);
 
-   length   = sizeof( struct lexer_fileheader);
+   length   = sizeof( struct mulle_cpp_lexer_fileheader);
    total    = length;
    written  = fwrite( &header, 1, length, fp);
 
-   lexer_fileheader_done( &header);
+   mulle_cpp_lexer_fileheader_done( &header);
 
    length   = _mulle_structarray_get_used_as_length( &composer->ranges);
    total   += length;

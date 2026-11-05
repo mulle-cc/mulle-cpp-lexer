@@ -7,71 +7,71 @@
 #ifdef U
 #undef U
 #endif
-#define U( x)  LEXER_OPCODE( lexer_kind_unprintable|lexer_kind_nonascii, x)
+#define U( x)  LEXER_OPCODE( mulle_cpp_lexer_kind_unprintable|mulle_cpp_lexer_kind_nonascii, x)
 
 #ifdef W
 #undef W
 #endif
-#define W   lexer_whitespace
+#define W   mulle_cpp_lexer_whitespace
 
 #ifdef E
 #undef E
 #endif
-#define E   lexer_newline
+#define E   mulle_cpp_lexer_newline
 
 #ifdef I
 #undef I
 #endif
-#define I   lexer_identifier
+#define I   mulle_cpp_lexer_identifier
 
 #ifdef S
 #undef S
 #endif
-#define S   lexer_string
+#define S   mulle_cpp_lexer_string
 
 #ifdef C
 #undef C
 #endif
-#define C   lexer_characters
+#define C   mulle_cpp_lexer_characters
 
 #ifdef N
 #undef N
 #endif
-#define N   lexer_number
+#define N   mulle_cpp_lexer_number
 
-lexer_code_t       lexer_ascii_to_code[ 256] =
+mulle_cpp_lexer_code_t       mulle_cpp_lexer_ascii_to_code[ 256] =
 {
-   /* unprintables - sans lexer_whitespace */
-   lexer_null, lexer_soh, lexer_stx,  lexer_etx, lexer_eot, lexer_enq, lexer_ack, lexer_bell,
-   lexer_backspace, W, E, W,  W, E, lexer_so, lexer_si,
-   lexer_dle, lexer_dc1, lexer_dc2, lexer_dc3, lexer_dc4, lexer_nak, lexer_syn, lexer_etb,
-   lexer_can, lexer_em,  lexer_sub, lexer_esc, lexer_fs , lexer_gs,  lexer_rs,  lexer_us,
+   /* unprintables - sans mulle_cpp_lexer_whitespace */
+   mulle_cpp_lexer_null, mulle_cpp_lexer_soh, mulle_cpp_lexer_stx,  mulle_cpp_lexer_etx, mulle_cpp_lexer_eot, mulle_cpp_lexer_enq, mulle_cpp_lexer_ack, mulle_cpp_lexer_bell,
+   mulle_cpp_lexer_backspace, W, E, W,  W, E, mulle_cpp_lexer_so, mulle_cpp_lexer_si,
+   mulle_cpp_lexer_dle, mulle_cpp_lexer_dc1, mulle_cpp_lexer_dc2, mulle_cpp_lexer_dc3, mulle_cpp_lexer_dc4, mulle_cpp_lexer_nak, mulle_cpp_lexer_syn, mulle_cpp_lexer_etb,
+   mulle_cpp_lexer_can, mulle_cpp_lexer_em,  mulle_cpp_lexer_sub, mulle_cpp_lexer_esc, mulle_cpp_lexer_fs , mulle_cpp_lexer_gs,  mulle_cpp_lexer_rs,  mulle_cpp_lexer_us,
 
-   /* operators sans lexer_whitespace and quotes */
+   /* operators sans mulle_cpp_lexer_whitespace and quotes */
    //  040 sp   041  !   042  "   043  #   044  $   045  %   046  &   047  '
-   W,  lexer_exclamation, S, lexer_hash, I, lexer_percent, lexer_ampersand,  C,
+   W,  mulle_cpp_lexer_exclamation, S, mulle_cpp_lexer_hash, I, mulle_cpp_lexer_percent, mulle_cpp_lexer_ampersand,  C,
    //  050  (   051  )   052  *   053  +   054  ,   055  -   056  .   057  /
-   lexer_parenthesis_l, lexer_parenthesis_r, lexer_star, lexer_plus, lexer_comma, lexer_minus, lexer_dot, lexer_slash,
+   mulle_cpp_lexer_parenthesis_l, mulle_cpp_lexer_parenthesis_r, mulle_cpp_lexer_star, mulle_cpp_lexer_plus, mulle_cpp_lexer_comma, mulle_cpp_lexer_minus, mulle_cpp_lexer_dot, mulle_cpp_lexer_slash,
    //  060  0   061  1   062  2   063  3   064  4   065  5   066  6   067  7
    N, N, N, N,  N, N, N, N,
    //  070  8   071  9   072  :   073  ;   074  <   075  =   076  >   077  ?
-   N, N, lexer_colon, lexer_semicolon, lexer_lt, lexer_eq, lexer_gt, lexer_questionmark,
+   N, N, mulle_cpp_lexer_colon, mulle_cpp_lexer_semicolon, mulle_cpp_lexer_lt, mulle_cpp_lexer_eq, mulle_cpp_lexer_gt, mulle_cpp_lexer_questionmark,
    //  100  @   101  A   102  B   103  C   104  D   105  E   106  F   107  G
-   lexer_at, I, I, I,  I, I, I, I,
+   mulle_cpp_lexer_at, I, I, I,  I, I, I, I,
    //  110  H   111  I   112  J   113  K   114  L   115  M   116  N   117  O
    I, I, I, I,  I, I, I, I,
    //  120  P   121  Q   122  R   123  S   124  T   125  U   126  V   127  W
    I, I, I, I,  I, I, I, I,
    //  130  X   131  Y   132  Z   133  [   134  \   135  ]   136  ^   137  _
-   I, I, I, lexer_brace_l,  lexer_backslash, lexer_bracket_r, lexer_circonflex, I,
+   I, I, I, mulle_cpp_lexer_brace_l,  mulle_cpp_lexer_backslash, mulle_cpp_lexer_bracket_r, mulle_cpp_lexer_circonflex, I,
    //  140  `   141  a   142  b   143  c   144  d   145  e   146  f   147  g
-   lexer_backtick, I, I, I,  I, I, I, I,
+   mulle_cpp_lexer_backtick, I, I, I,  I, I, I, I,
    //  150  h   151  i   152  j   153  k   154  l   155  m   156  n   157  o
    I, I, I, I,  I, I, I, I,
    //  160  p   161  q   162  r   163  s   164  t   165  u   166  v   167  w
    I, I, I, I,  I, I, I, I,
    //  170  x   171  y   172  z   173  {   174  |   175  }   176  ~   177 del
-   I, I, I, lexer_brace_l, lexer_bar, lexer_brace_r, lexer_tilde, lexer_delete,
+   I, I, I, mulle_cpp_lexer_brace_l, mulle_cpp_lexer_bar, mulle_cpp_lexer_brace_r, mulle_cpp_lexer_tilde, mulle_cpp_lexer_delete,
 
    U( 0x80), U( 0x81), U( 0x82), U( 0x83), U( 0x84), U( 0x85), U( 0x86), U( 0x87),
    U( 0x88), U( 0x89), U( 0x8A), U( 0x8B), U( 0x8C), U( 0x8D), U( 0x8E), U( 0x8F),
@@ -95,74 +95,74 @@ lexer_code_t       lexer_ascii_to_code[ 256] =
 };
 
 
-lexer_code_t    lexer_code_concat( lexer_code_t a, lexer_code_t b)
+mulle_cpp_lexer_code_t    mulle_cpp_lexer_code_concat( mulle_cpp_lexer_code_t a, mulle_cpp_lexer_code_t b)
 {
    switch( a)
    {
-   case lexer_ampersand :
+   case mulle_cpp_lexer_ampersand :
       switch( b)
       {
-      case lexer_ampersand: return( lexer_ampersand_ampersand);
-      case lexer_eq       : return( lexer_ampersand_eq);
+      case mulle_cpp_lexer_ampersand: return( mulle_cpp_lexer_ampersand_ampersand);
+      case mulle_cpp_lexer_eq       : return( mulle_cpp_lexer_ampersand_eq);
       }
       break;
 
-   case lexer_bar :
+   case mulle_cpp_lexer_bar :
       switch( b)
       {
-      case lexer_bar      : return( lexer_bar_bar);
-      case lexer_eq       : return( lexer_bar_eq);
+      case mulle_cpp_lexer_bar      : return( mulle_cpp_lexer_bar_bar);
+      case mulle_cpp_lexer_eq       : return( mulle_cpp_lexer_bar_eq);
       }
       break;
 
-   case lexer_circonflex  : return( b == lexer_eq ? lexer_circonflex_eq : 0);
+   case mulle_cpp_lexer_circonflex  : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_circonflex_eq : 0);
 
-   case lexer_eq          : return( b == lexer_eq ? lexer_eq_eq : 0);
+   case mulle_cpp_lexer_eq          : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_eq_eq : 0);
 
-   case lexer_exclamation : return( b == lexer_eq ? lexer_exclamation_eq : 0);
+   case mulle_cpp_lexer_exclamation : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_exclamation_eq : 0);
 
-   case lexer_gt :
+   case mulle_cpp_lexer_gt :
       switch( b)
       {
-      case lexer_eq    : return( lexer_gt_eq);
-      case lexer_gt    : return( lexer_gt_gt);
-      case lexer_gt_eq : return( lexer_gt_gt_eq);
+      case mulle_cpp_lexer_eq    : return( mulle_cpp_lexer_gt_eq);
+      case mulle_cpp_lexer_gt    : return( mulle_cpp_lexer_gt_gt);
+      case mulle_cpp_lexer_gt_eq : return( mulle_cpp_lexer_gt_gt_eq);
       }
       break;
 
-   case lexer_hash     : return( b == lexer_hash ? lexer_hash_hash : 0);
+   case mulle_cpp_lexer_hash     : return( b == mulle_cpp_lexer_hash ? mulle_cpp_lexer_hash_hash : 0);
 
-   case lexer_lt :
+   case mulle_cpp_lexer_lt :
       switch( b)
       {
-      case lexer_eq    : return( lexer_lt_eq);
-      case lexer_lt    : return( lexer_lt_lt);
-      case lexer_lt_eq : return( lexer_lt_lt_eq);
+      case mulle_cpp_lexer_eq    : return( mulle_cpp_lexer_lt_eq);
+      case mulle_cpp_lexer_lt    : return( mulle_cpp_lexer_lt_lt);
+      case mulle_cpp_lexer_lt_eq : return( mulle_cpp_lexer_lt_lt_eq);
       }
       break;
 
 
-   case lexer_minus :
+   case mulle_cpp_lexer_minus :
       switch( b)
       {
-      case lexer_eq    : return( lexer_minus_eq);
-      case lexer_gt    : return( lexer_minus_gt);
-      case lexer_minus : return( lexer_minus_minus);
+      case mulle_cpp_lexer_eq    : return( mulle_cpp_lexer_minus_eq);
+      case mulle_cpp_lexer_gt    : return( mulle_cpp_lexer_minus_gt);
+      case mulle_cpp_lexer_minus : return( mulle_cpp_lexer_minus_minus);
       }
       break;
 
-   case lexer_percent  : return( b == lexer_eq ? lexer_percent_eq : 0);
+   case mulle_cpp_lexer_percent  : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_percent_eq : 0);
 
-   case lexer_plus :
+   case mulle_cpp_lexer_plus :
       switch( b)
       {
-      case lexer_eq   : return( lexer_plus_eq);
-      case lexer_plus : return( lexer_plus_plus);
+      case mulle_cpp_lexer_eq   : return( mulle_cpp_lexer_plus_eq);
+      case mulle_cpp_lexer_plus : return( mulle_cpp_lexer_plus_plus);
       }
       break;
 
-   case lexer_slash    : return( b == lexer_eq ? lexer_slash_eq : 0);
-   case lexer_star     : return( b == lexer_eq ? lexer_star_eq : 0);
+   case mulle_cpp_lexer_slash    : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_slash_eq : 0);
+   case mulle_cpp_lexer_star     : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_star_eq : 0);
    }
    return( 0);
 }
@@ -171,121 +171,121 @@ lexer_code_t    lexer_code_concat( lexer_code_t a, lexer_code_t b)
 //
 // All of these functions are only used for dumping and debugging
 //
-char  *lexer_state_c_string_description( enum lexer_state state)
+char  *mulle_cpp_lexer_state_c_string_description( enum mulle_cpp_lexer_state state)
 {
    switch( state)
    {
-   case lexer_unknown           : return( "UNKNOWN");
+   case mulle_cpp_lexer_unknown           : return( "UNKNOWN");
 
-   case lexer_whitespace        : return( "WHITESPACE");
-   case lexer_newline           : return( "NEWLINE");
-   case lexer_multiline_comment : return( "C_COMMENT");
-   case lexer_eol_comment       : return( "CPP_COMMENT");
-   case lexer_eof               : return( "EOF");
+   case mulle_cpp_lexer_whitespace        : return( "WHITESPACE");
+   case mulle_cpp_lexer_newline           : return( "NEWLINE");
+   case mulle_cpp_lexer_multiline_comment : return( "C_COMMENT");
+   case mulle_cpp_lexer_eol_comment       : return( "CPP_COMMENT");
+   case mulle_cpp_lexer_eof               : return( "EOF");
 
-   case lexer_identifier        : return( "IDENTIFIER");
-   case lexer_characters        : return( "CHARACTERS");
-   case lexer_string            : return( "STRING");
-   case lexer_lozenge_string    : return( "LOZENGE_STRING");
-   case lexer_number            : return( "NUMBER");
-   case lexer_integer           : return( "INTEGER");
+   case mulle_cpp_lexer_identifier        : return( "IDENTIFIER");
+   case mulle_cpp_lexer_characters        : return( "CHARACTERS");
+   case mulle_cpp_lexer_string            : return( "STRING");
+   case mulle_cpp_lexer_lozenge_string    : return( "LOZENGE_STRING");
+   case mulle_cpp_lexer_number            : return( "NUMBER");
+   case mulle_cpp_lexer_integer           : return( "INTEGER");
 
-   case lexer_cpp               : return( "PREPROCESS");
-   case lexer_ignored           : return( "IGNORED");
+   case mulle_cpp_lexer_cpp               : return( "PREPROCESS");
+   case mulle_cpp_lexer_ignored           : return( "IGNORED");
    }
    return( 0);
 }
 
 
-char  *lexer_error_c_string_description( enum lexer_error state)
+char  *mulle_cpp_lexer_error_c_string_description( enum mulle_cpp_lexer_error state)
 {
    switch( state)
    {
-   case lexer_error_truncated_characters         : return( "TRUNCATED_CHARACTERS");
-   case lexer_error_truncated_string             : return( "TRUNCATED_STRING");
-   case lexer_error_truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
-   case lexer_error_misplaced_continuation       : return( "MISPLACED_CONTINUATION");
-   case lexer_error_zero_character               : return( "ZERO_CHARACTER");
+   case mulle_cpp_lexer_error_truncated_characters         : return( "TRUNCATED_CHARACTERS");
+   case mulle_cpp_lexer_error_truncated_string             : return( "TRUNCATED_STRING");
+   case mulle_cpp_lexer_error_truncated_multiline_comment  : return( "TRUNCATED_C_COMMENT");
+   case mulle_cpp_lexer_error_misplaced_continuation       : return( "MISPLACED_CONTINUATION");
+   case mulle_cpp_lexer_error_zero_character               : return( "ZERO_CHARACTER");
    }
    return( 0);
 }
 
 
-char  *lexer_operator_code_c_string_description( enum lexer_operator_code op)
+char  *mulle_cpp_lexer_operator_code_c_string_description( enum mulle_cpp_lexer_operator_code op)
 {
    switch( op)
    {
-   case lexer_ampersand            : return( "&");
-   case lexer_bar                  : return( "|");
-   case lexer_circonflex           : return( "^");
-   case lexer_colon                : return( ":");
-   case lexer_comma                : return( ",");
-   case lexer_dot                  : return( ".");
-   case lexer_eq                   : return( "=");
-   case lexer_gt                   : return( ">");
-   case lexer_hash                 : return( "#");
-   case lexer_lt                   : return( "<");
-   case lexer_minus                : return( "-");
-   case lexer_exclamation          : return( "!");
-   case lexer_percent              : return( "%");
-   case lexer_plus                 : return( "+");
-   case lexer_questionmark         : return( "?");
-   case lexer_slash                : return( "/");
-   case lexer_star                 : return( "*");
-   case lexer_tilde                : return( "~");
+   case mulle_cpp_lexer_ampersand            : return( "&");
+   case mulle_cpp_lexer_bar                  : return( "|");
+   case mulle_cpp_lexer_circonflex           : return( "^");
+   case mulle_cpp_lexer_colon                : return( ":");
+   case mulle_cpp_lexer_comma                : return( ",");
+   case mulle_cpp_lexer_dot                  : return( ".");
+   case mulle_cpp_lexer_eq                   : return( "=");
+   case mulle_cpp_lexer_gt                   : return( ">");
+   case mulle_cpp_lexer_hash                 : return( "#");
+   case mulle_cpp_lexer_lt                   : return( "<");
+   case mulle_cpp_lexer_minus                : return( "-");
+   case mulle_cpp_lexer_exclamation          : return( "!");
+   case mulle_cpp_lexer_percent              : return( "%");
+   case mulle_cpp_lexer_plus                 : return( "+");
+   case mulle_cpp_lexer_questionmark         : return( "?");
+   case mulle_cpp_lexer_slash                : return( "/");
+   case mulle_cpp_lexer_star                 : return( "*");
+   case mulle_cpp_lexer_tilde                : return( "~");
 
-   case lexer_ampersand_ampersand  : return( "&&");
-   case lexer_ampersand_eq         : return( "&=");
-   case lexer_bar_bar              : return( "||");
-   case lexer_bar_eq               : return( "|=");
-   case lexer_circonflex_eq        : return( "^=");
-   case lexer_eq_eq                : return( "==");
-   case lexer_gt_eq                : return( ">=");
-   case lexer_gt_gt                : return( ">>");
-   case lexer_gt_gt_eq             : return( ">>=");
-   case lexer_hash_hash            : return( "##");
-   case lexer_lt_eq                : return( "<=");
-   case lexer_lt_lt                : return( "<<");
-   case lexer_lt_lt_eq             : return( "<<=");
-   case lexer_minus_eq             : return( "-=");
-   case lexer_minus_gt             : return( "->");
-   case lexer_minus_minus          : return( "--");
-   case lexer_exclamation_eq       : return( "!=");
-   case lexer_percent_eq           : return( "%=");
-   case lexer_plus_eq              : return( "+=");
-   case lexer_plus_plus            : return( "++");
-   case lexer_slash_eq             : return( "/=");
-   case lexer_star_eq              : return( "*=");
+   case mulle_cpp_lexer_ampersand_ampersand  : return( "&&");
+   case mulle_cpp_lexer_ampersand_eq         : return( "&=");
+   case mulle_cpp_lexer_bar_bar              : return( "||");
+   case mulle_cpp_lexer_bar_eq               : return( "|=");
+   case mulle_cpp_lexer_circonflex_eq        : return( "^=");
+   case mulle_cpp_lexer_eq_eq                : return( "==");
+   case mulle_cpp_lexer_gt_eq                : return( ">=");
+   case mulle_cpp_lexer_gt_gt                : return( ">>");
+   case mulle_cpp_lexer_gt_gt_eq             : return( ">>=");
+   case mulle_cpp_lexer_hash_hash            : return( "##");
+   case mulle_cpp_lexer_lt_eq                : return( "<=");
+   case mulle_cpp_lexer_lt_lt                : return( "<<");
+   case mulle_cpp_lexer_lt_lt_eq             : return( "<<=");
+   case mulle_cpp_lexer_minus_eq             : return( "-=");
+   case mulle_cpp_lexer_minus_gt             : return( "->");
+   case mulle_cpp_lexer_minus_minus          : return( "--");
+   case mulle_cpp_lexer_exclamation_eq       : return( "!=");
+   case mulle_cpp_lexer_percent_eq           : return( "%=");
+   case mulle_cpp_lexer_plus_eq              : return( "+=");
+   case mulle_cpp_lexer_plus_plus            : return( "++");
+   case mulle_cpp_lexer_slash_eq             : return( "/=");
+   case mulle_cpp_lexer_star_eq              : return( "*=");
    }
    return( NULL);
 }
 
 
 
-char  *lexer_normal_c_string_description( enum lexer_normal_code c)
+char  *mulle_cpp_lexer_normal_c_string_description( enum mulle_cpp_lexer_normal_code c)
 {
    switch( c)
    {
-   case lexer_at            : return(  "@");
-   case lexer_backslash     : return(  "\\");
-   case lexer_backtick      : return(  "`");
-   case lexer_brace_l       : return(  "{");
-   case lexer_brace_r       : return(  "}");
-   case lexer_bracket_l     : return(  "[");
-   case lexer_bracket_r     : return(  "]");
-   case lexer_parenthesis_l : return(  "(");
-   case lexer_parenthesis_r : return(  ")");
-   case lexer_semicolon     : return(  ";");
+   case mulle_cpp_lexer_at            : return(  "@");
+   case mulle_cpp_lexer_backslash     : return(  "\\");
+   case mulle_cpp_lexer_backtick      : return(  "`");
+   case mulle_cpp_lexer_brace_l       : return(  "{");
+   case mulle_cpp_lexer_brace_r       : return(  "}");
+   case mulle_cpp_lexer_bracket_l     : return(  "[");
+   case mulle_cpp_lexer_bracket_r     : return(  "]");
+   case mulle_cpp_lexer_parenthesis_l : return(  "(");
+   case mulle_cpp_lexer_parenthesis_r : return(  ")");
+   case mulle_cpp_lexer_semicolon     : return(  ";");
    }
    return( 0);
 }
 
 
-char  *lexer_multichar_c_string_description( enum lexer_multichar_code c)
+char  *mulle_cpp_lexer_multichar_c_string_description( enum mulle_cpp_lexer_multichar_code c)
 {
    switch( c)
    {
-   case lexer_ellipsis      : return(  "...");
+   case mulle_cpp_lexer_ellipsis      : return(  "...");
    }
    return( 0);
 }
@@ -297,9 +297,9 @@ char  *lexer_multichar_c_string_description( enum lexer_multichar_code c)
 // state or error though. Operators have their own special code, which is
 // basically random. The main thing is that it is distinct.
 //
-unsigned int   lexer_code_get_index( lexer_code_t code)
+unsigned int   mulle_cpp_lexer_code_get_index( mulle_cpp_lexer_code_t code)
 {
-   assert( ! lexer_code_is_state_or_error( code));
+   assert( ! mulle_cpp_lexer_code_is_state_or_error( code));
 
    // If the compiler doesn't binary search this, we are in trouble...
    // As we know that "normal" values can't be in the ranges
@@ -309,71 +309,71 @@ unsigned int   lexer_code_get_index( lexer_code_t code)
    switch( code)
    {
    // syntax
-   case lexer_at                   : return( '@');
-   case lexer_backslash            : return( '\\');
-   case lexer_backtick             : return( '`');
-   case lexer_brace_l              : return( '{');
-   case lexer_brace_r              : return( '}');
-   case lexer_bracket_l            : return( '[');
-   case lexer_bracket_r            : return( ']');
-   case lexer_parenthesis_l        : return( '(');
-   case lexer_parenthesis_r        : return( ')');
-   case lexer_semicolon            : return( ';');
+   case mulle_cpp_lexer_at                   : return( '@');
+   case mulle_cpp_lexer_backslash            : return( '\\');
+   case mulle_cpp_lexer_backtick             : return( '`');
+   case mulle_cpp_lexer_brace_l              : return( '{');
+   case mulle_cpp_lexer_brace_r              : return( '}');
+   case mulle_cpp_lexer_bracket_l            : return( '[');
+   case mulle_cpp_lexer_bracket_r            : return( ']');
+   case mulle_cpp_lexer_parenthesis_l        : return( '(');
+   case mulle_cpp_lexer_parenthesis_r        : return( ')');
+   case mulle_cpp_lexer_semicolon            : return( ';');
 
    // operators
-   case lexer_ampersand            : return( '&');
-   case lexer_bar                  : return( '|');
-   case lexer_circonflex           : return( '^');
-   case lexer_colon                : return( ':');
-   case lexer_comma                : return( ',');
-   case lexer_dot                  : return( '.');
-   case lexer_eq                   : return( '=');
-   case lexer_gt                   : return( '>');
-   case lexer_hash                 : return( '#');
-   case lexer_lt                   : return( '<');
-   case lexer_minus                : return( '-');
-   case lexer_exclamation          : return( '!');
-   case lexer_percent              : return( '%');
-   case lexer_plus                 : return( '+');
-   case lexer_questionmark         : return( '?');
-   case lexer_slash                : return( '/');
-   case lexer_star                 : return( '*');
-   case lexer_tilde                : return( '~');
+   case mulle_cpp_lexer_ampersand            : return( '&');
+   case mulle_cpp_lexer_bar                  : return( '|');
+   case mulle_cpp_lexer_circonflex           : return( '^');
+   case mulle_cpp_lexer_colon                : return( ':');
+   case mulle_cpp_lexer_comma                : return( ',');
+   case mulle_cpp_lexer_dot                  : return( '.');
+   case mulle_cpp_lexer_eq                   : return( '=');
+   case mulle_cpp_lexer_gt                   : return( '>');
+   case mulle_cpp_lexer_hash                 : return( '#');
+   case mulle_cpp_lexer_lt                   : return( '<');
+   case mulle_cpp_lexer_minus                : return( '-');
+   case mulle_cpp_lexer_exclamation          : return( '!');
+   case mulle_cpp_lexer_percent              : return( '%');
+   case mulle_cpp_lexer_plus                 : return( '+');
+   case mulle_cpp_lexer_questionmark         : return( '?');
+   case mulle_cpp_lexer_slash                : return( '/');
+   case mulle_cpp_lexer_star                 : return( '*');
+   case mulle_cpp_lexer_tilde                : return( '~');
 
    // multichar operators
-   case lexer_ampersand_ampersand  : return( 'A');
-   case lexer_ampersand_eq         : return( 'B');
-   case lexer_bar_bar              : return( 'C');
-   case lexer_bar_eq               : return( 'D');
-   case lexer_circonflex_eq        : return( 'E');
-   case lexer_eq_eq                : return( 'F');
-   case lexer_gt_eq                : return( 'G');
-   case lexer_gt_gt                : return( 'H');
-   case lexer_gt_gt_eq             : return( 'I');
-   case lexer_hash_hash            : return( 'J');
-   case lexer_lt_eq                : return( 'K');
-   case lexer_lt_lt                : return( 'L');
-   case lexer_lt_lt_eq             : return( 'M');
-   case lexer_minus_eq             : return( 'N');
-   case lexer_minus_gt             : return( 'O');
-   case lexer_minus_minus          : return( 'P');
-   case lexer_exclamation_eq       : return( 'Q');
-   case lexer_percent_eq           : return( 'R');
-   case lexer_plus_eq              : return( 'S');
-   case lexer_plus_plus            : return( 'T');
-   case lexer_slash_eq             : return( 'U');
-   case lexer_star_eq              : return( 'V');
+   case mulle_cpp_lexer_ampersand_ampersand  : return( 'A');
+   case mulle_cpp_lexer_ampersand_eq         : return( 'B');
+   case mulle_cpp_lexer_bar_bar              : return( 'C');
+   case mulle_cpp_lexer_bar_eq               : return( 'D');
+   case mulle_cpp_lexer_circonflex_eq        : return( 'E');
+   case mulle_cpp_lexer_eq_eq                : return( 'F');
+   case mulle_cpp_lexer_gt_eq                : return( 'G');
+   case mulle_cpp_lexer_gt_gt                : return( 'H');
+   case mulle_cpp_lexer_gt_gt_eq             : return( 'I');
+   case mulle_cpp_lexer_hash_hash            : return( 'J');
+   case mulle_cpp_lexer_lt_eq                : return( 'K');
+   case mulle_cpp_lexer_lt_lt                : return( 'L');
+   case mulle_cpp_lexer_lt_lt_eq             : return( 'M');
+   case mulle_cpp_lexer_minus_eq             : return( 'N');
+   case mulle_cpp_lexer_minus_gt             : return( 'O');
+   case mulle_cpp_lexer_minus_minus          : return( 'P');
+   case mulle_cpp_lexer_exclamation_eq       : return( 'Q');
+   case mulle_cpp_lexer_percent_eq           : return( 'R');
+   case mulle_cpp_lexer_plus_eq              : return( 'S');
+   case mulle_cpp_lexer_plus_plus            : return( 'T');
+   case mulle_cpp_lexer_slash_eq             : return( 'U');
+   case mulle_cpp_lexer_star_eq              : return( 'V');
 
-   case lexer_ellipsis             : return( 'W');
+   case mulle_cpp_lexer_ellipsis             : return( 'W');
    }
 
-   return( lexer_code_get_value( code));
+   return( mulle_cpp_lexer_code_get_value( code));
 }
 
 
-lexer_code_t   lexer_code_with_index( unsigned int index)
+mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_with_index( unsigned int index)
 {
-   lexer_code_t   code;
+   mulle_cpp_lexer_code_t   code;
 
    // If the compiler doesn't binary search this, we are in trouble...
    // As we know that "normal" values can't be in the ranges
@@ -383,101 +383,101 @@ lexer_code_t   lexer_code_with_index( unsigned int index)
    switch( index)
    {
    // syntax
-   case '@' : return( lexer_at);
-   case '\\': return( lexer_backslash);
-   case '`' : return( lexer_backtick);
-   case '{' : return( lexer_brace_l);
-   case '}' : return( lexer_brace_r);
-   case '[' : return( lexer_bracket_l);
-   case ']' : return( lexer_bracket_r);
-   case '(' : return( lexer_parenthesis_l);
-   case ')' : return( lexer_parenthesis_r);
-   case ';' : return( lexer_semicolon);
+   case '@' : return( mulle_cpp_lexer_at);
+   case '\\': return( mulle_cpp_lexer_backslash);
+   case '`' : return( mulle_cpp_lexer_backtick);
+   case '{' : return( mulle_cpp_lexer_brace_l);
+   case '}' : return( mulle_cpp_lexer_brace_r);
+   case '[' : return( mulle_cpp_lexer_bracket_l);
+   case ']' : return( mulle_cpp_lexer_bracket_r);
+   case '(' : return( mulle_cpp_lexer_parenthesis_l);
+   case ')' : return( mulle_cpp_lexer_parenthesis_r);
+   case ';' : return( mulle_cpp_lexer_semicolon);
 
    // operators
-   case '&' : return( lexer_ampersand);
-   case '|' : return( lexer_bar);
-   case '^' : return( lexer_circonflex);
-   case ':' : return( lexer_colon);
-   case ',' : return( lexer_comma);
-   case '.' : return( lexer_dot);
-   case '=' : return( lexer_eq);
-   case '>' : return( lexer_gt);
-   case '#' : return( lexer_hash);
-   case '<' : return( lexer_lt);
-   case '-' : return( lexer_minus);
-   case '!' : return( lexer_exclamation);
-   case '%' : return( lexer_percent);
-   case '+' : return( lexer_plus);
-   case '?' : return( lexer_questionmark);
-   case '/' : return( lexer_slash);
-   case '*' : return( lexer_star);
-   case '~' : return( lexer_tilde);
+   case '&' : return( mulle_cpp_lexer_ampersand);
+   case '|' : return( mulle_cpp_lexer_bar);
+   case '^' : return( mulle_cpp_lexer_circonflex);
+   case ':' : return( mulle_cpp_lexer_colon);
+   case ',' : return( mulle_cpp_lexer_comma);
+   case '.' : return( mulle_cpp_lexer_dot);
+   case '=' : return( mulle_cpp_lexer_eq);
+   case '>' : return( mulle_cpp_lexer_gt);
+   case '#' : return( mulle_cpp_lexer_hash);
+   case '<' : return( mulle_cpp_lexer_lt);
+   case '-' : return( mulle_cpp_lexer_minus);
+   case '!' : return( mulle_cpp_lexer_exclamation);
+   case '%' : return( mulle_cpp_lexer_percent);
+   case '+' : return( mulle_cpp_lexer_plus);
+   case '?' : return( mulle_cpp_lexer_questionmark);
+   case '/' : return( mulle_cpp_lexer_slash);
+   case '*' : return( mulle_cpp_lexer_star);
+   case '~' : return( mulle_cpp_lexer_tilde);
 
    // multichar operators
-   case 'A' : return( lexer_ampersand_ampersand);
-   case 'B' : return( lexer_ampersand_eq);
-   case 'C' : return( lexer_bar_bar);
-   case 'D' : return( lexer_bar_eq);
-   case 'E' : return( lexer_circonflex_eq);
-   case 'F' : return( lexer_eq_eq);
-   case 'G' : return( lexer_gt_eq);
-   case 'H' : return( lexer_gt_gt);
-   case 'I' : return( lexer_gt_gt_eq);
-   case 'J' : return( lexer_hash_hash);
-   case 'K' : return( lexer_lt_eq);
-   case 'L' : return( lexer_lt_lt);
-   case 'M' : return( lexer_lt_lt_eq);
-   case 'N' : return( lexer_minus_eq);
-   case 'O' : return( lexer_minus_gt);
-   case 'P' : return( lexer_minus_minus);
-   case 'Q' : return( lexer_exclamation_eq);
-   case 'R' : return( lexer_percent_eq);
-   case 'S' : return( lexer_plus_eq);
-   case 'T' : return( lexer_plus_plus);
-   case 'U' : return( lexer_slash_eq);
-   case 'V' : return( lexer_star_eq);
+   case 'A' : return( mulle_cpp_lexer_ampersand_ampersand);
+   case 'B' : return( mulle_cpp_lexer_ampersand_eq);
+   case 'C' : return( mulle_cpp_lexer_bar_bar);
+   case 'D' : return( mulle_cpp_lexer_bar_eq);
+   case 'E' : return( mulle_cpp_lexer_circonflex_eq);
+   case 'F' : return( mulle_cpp_lexer_eq_eq);
+   case 'G' : return( mulle_cpp_lexer_gt_eq);
+   case 'H' : return( mulle_cpp_lexer_gt_gt);
+   case 'I' : return( mulle_cpp_lexer_gt_gt_eq);
+   case 'J' : return( mulle_cpp_lexer_hash_hash);
+   case 'K' : return( mulle_cpp_lexer_lt_eq);
+   case 'L' : return( mulle_cpp_lexer_lt_lt);
+   case 'M' : return( mulle_cpp_lexer_lt_lt_eq);
+   case 'N' : return( mulle_cpp_lexer_minus_eq);
+   case 'O' : return( mulle_cpp_lexer_minus_gt);
+   case 'P' : return( mulle_cpp_lexer_minus_minus);
+   case 'Q' : return( mulle_cpp_lexer_exclamation_eq);
+   case 'R' : return( mulle_cpp_lexer_percent_eq);
+   case 'S' : return( mulle_cpp_lexer_plus_eq);
+   case 'T' : return( mulle_cpp_lexer_plus_plus);
+   case 'U' : return( mulle_cpp_lexer_slash_eq);
+   case 'V' : return( mulle_cpp_lexer_star_eq);
 
-   case 'W' : return( lexer_ellipsis);
+   case 'W' : return( mulle_cpp_lexer_ellipsis);
    }
 
-   code = lexer_ascii_to_code[ index];
+   code = mulle_cpp_lexer_ascii_to_code[ index];
 
-   assert( ! lexer_code_is_state( code));
+   assert( ! mulle_cpp_lexer_code_is_state( code));
    return( code);
 }
 
 
-int   lexer_state_for_c_string( uint8_t *s)
+int   mulle_cpp_lexer_state_for_c_string( uint8_t *s)
 {
    if( ! *s || ! s[1])
       return( -1);
 
    switch( s[ 1])
    {
-   case '_' : return( ! strncmp( (char *) s, "C_COMMENT", 9)    ? lexer_multiline_comment : -1);
-   case 'D' : return( ! strncmp( (char *) s, "IDENTIFIER", 10)  ? lexer_identifier : -1);
+   case '_' : return( ! strncmp( (char *) s, "C_COMMENT", 9)    ? mulle_cpp_lexer_multiline_comment : -1);
+   case 'D' : return( ! strncmp( (char *) s, "IDENTIFIER", 10)  ? mulle_cpp_lexer_identifier : -1);
    case 'H' :
       switch( s[ 0])
       {
       case 'C' :
-         return( ! strncmp( (char *) s, "CHARACTERS", 10)  ? lexer_characters : -1);
+         return( ! strncmp( (char *) s, "CHARACTERS", 10)  ? mulle_cpp_lexer_characters : -1);
       case 'W' :
-         return( ! strncmp( (char *) s, "WHITESPACE", 10)  ? lexer_whitespace : -1);
+         return( ! strncmp( (char *) s, "WHITESPACE", 10)  ? mulle_cpp_lexer_whitespace : -1);
       }
       break;
-   case 'N' : return( ! strncmp( (char *) s, "UNKNOWN", 7)      ? lexer_unknown : -1);
-   case 'O' : return( ! strncmp( (char *) s, "EOF", 3)          ? lexer_eof     : -1);
-   case 'R' : return( ! strncmp( (char *) s, "PREPROCESS", 10)  ? lexer_cpp     : -1);
-   case 'P' : return( ! strncmp( (char *) s, "CPP_COMMENT", 11) ? lexer_eol_comment : -1);
-   case 'T' : return( ! strncmp( (char *) s, "STRING", 6)       ? lexer_string  : -1);
-   case 'U' : return( ! strncmp( (char *) s, "NUMBER", 6)       ? lexer_number  : -1);
+   case 'N' : return( ! strncmp( (char *) s, "UNKNOWN", 7)      ? mulle_cpp_lexer_unknown : -1);
+   case 'O' : return( ! strncmp( (char *) s, "EOF", 3)          ? mulle_cpp_lexer_eof     : -1);
+   case 'R' : return( ! strncmp( (char *) s, "PREPROCESS", 10)  ? mulle_cpp_lexer_cpp     : -1);
+   case 'P' : return( ! strncmp( (char *) s, "CPP_COMMENT", 11) ? mulle_cpp_lexer_eol_comment : -1);
+   case 'T' : return( ! strncmp( (char *) s, "STRING", 6)       ? mulle_cpp_lexer_string  : -1);
+   case 'U' : return( ! strncmp( (char *) s, "NUMBER", 6)       ? mulle_cpp_lexer_number  : -1);
    }
    return( -1);
 }
 
 
-int   lexer_error_for_c_string( uint8_t *s)
+int   mulle_cpp_lexer_error_for_c_string( uint8_t *s)
 {
    if( strlen( (char *) s) < 14)
       return( -1);
@@ -485,21 +485,21 @@ int   lexer_error_for_c_string( uint8_t *s)
    switch( s[ 12])
    {
    case 'N' : return( ! strncmp( (char *) s, "MISPLACED_CONTINUATION", 22)
-                        ? lexer_error_misplaced_continuation : -1);
+                        ? mulle_cpp_lexer_error_misplaced_continuation : -1);
    case 'A' : return( ! strncmp( (char *) s, "TRUNCATED_CHARACTERS", 20)
-                        ? lexer_error_truncated_characters : -1);
+                        ? mulle_cpp_lexer_error_truncated_characters : -1);
    case 'R' : return( ! strncmp( (char *) s, "TRUNCATED_STRING", 16)
-                        ? lexer_error_truncated_string     : -1);
+                        ? mulle_cpp_lexer_error_truncated_string     : -1);
    case 'C' : return( ! strncmp( (char *) s, "TRUNCATED_C_COMMENT", 19)
-                        ? lexer_error_truncated_multiline_comment : -1);
+                        ? mulle_cpp_lexer_error_truncated_multiline_comment : -1);
    case 'E' : return( ! strncmp( (char *) s, "ZERO_CHARACTER", 14)
-                        ? lexer_error_zero_character : -1);
+                        ? mulle_cpp_lexer_error_zero_character : -1);
    }
    return( -1);
 }
 
 
-int   lexer_operator_for_c_string( uint8_t *s)
+int   mulle_cpp_lexer_operator_for_c_string( uint8_t *s)
 {
    if( ! *s || ! s[1])
       return( -1);
@@ -509,72 +509,72 @@ int   lexer_operator_for_c_string( uint8_t *s)
    case '!' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_exclamation_eq);
+      case '=' : return( mulle_cpp_lexer_exclamation_eq);
       }
-      return( lexer_exclamation);
+      return( mulle_cpp_lexer_exclamation);
 
    case '#' :
       switch( s[ 1])
       {
-      case '#' : return( lexer_hash_hash);
+      case '#' : return( mulle_cpp_lexer_hash_hash);
       }
-      return( lexer_hash);
+      return( mulle_cpp_lexer_hash);
 
    case '%' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_percent_eq);
+      case '=' : return( mulle_cpp_lexer_percent_eq);
       }
-      return( lexer_percent);
+      return( mulle_cpp_lexer_percent);
 
    case '&':
       switch( s[ 1])
       {
-      case '&' : return( lexer_ampersand_ampersand);
-      case '=' : return( lexer_ampersand_eq);
+      case '&' : return( mulle_cpp_lexer_ampersand_ampersand);
+      case '=' : return( mulle_cpp_lexer_ampersand_eq);
       }
-      return( lexer_ampersand);
+      return( mulle_cpp_lexer_ampersand);
 
    case '*' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_star_eq);
+      case '=' : return( mulle_cpp_lexer_star_eq);
       }
-      return( lexer_star);
+      return( mulle_cpp_lexer_star);
 
 
    case '+' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_plus_eq);
-      case '+' : return( lexer_plus_plus);
+      case '=' : return( mulle_cpp_lexer_plus_eq);
+      case '+' : return( mulle_cpp_lexer_plus_plus);
       }
-      return( lexer_plus);
+      return( mulle_cpp_lexer_plus);
 
    case ',' :
-      return( lexer_comma);
+      return( mulle_cpp_lexer_comma);
 
    case '-' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_minus_eq);
-      case '>' : return( lexer_minus_gt);
-      case '-' : return( lexer_minus_minus);
+      case '=' : return( mulle_cpp_lexer_minus_eq);
+      case '>' : return( mulle_cpp_lexer_minus_gt);
+      case '-' : return( mulle_cpp_lexer_minus_minus);
       }
-      return( lexer_minus);
+      return( mulle_cpp_lexer_minus);
 
    case '.' :
-      return( lexer_dot);
+      return( mulle_cpp_lexer_dot);
 
    case '/' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_slash_eq);
+      case '=' : return( mulle_cpp_lexer_slash_eq);
       }
-      return( lexer_slash);
+      return( mulle_cpp_lexer_slash);
 
    case ':' :
-      return( lexer_colon);
+      return( mulle_cpp_lexer_colon);
 
    case '<' :
       switch( s[ 1])
@@ -582,19 +582,19 @@ int   lexer_operator_for_c_string( uint8_t *s)
       case '<' :
          switch( s[ 2])
          {
-            case '=' : return( lexer_lt_lt_eq);
-            default  : return( lexer_lt_lt);
+            case '=' : return( mulle_cpp_lexer_lt_lt_eq);
+            default  : return( mulle_cpp_lexer_lt_lt);
          }
-         case '=' : return( lexer_lt_eq);
+         case '=' : return( mulle_cpp_lexer_lt_eq);
       }
-      return( lexer_lt);
+      return( mulle_cpp_lexer_lt);
 
    case '=' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_eq_eq);
+      case '=' : return( mulle_cpp_lexer_eq_eq);
       }
-      return( lexer_eq);
+      return( mulle_cpp_lexer_eq);
 
    case '>' :
       switch( s[ 1])
@@ -602,80 +602,80 @@ int   lexer_operator_for_c_string( uint8_t *s)
       case '>' :
          switch( s[ 2])
          {
-            case '=' : return( lexer_gt_gt_eq);
-            default  : return( lexer_gt_gt);
+            case '=' : return( mulle_cpp_lexer_gt_gt_eq);
+            default  : return( mulle_cpp_lexer_gt_gt);
          }
          break;
 
-      case '=' : return( lexer_gt_eq);
+      case '=' : return( mulle_cpp_lexer_gt_eq);
       }
-      return( lexer_gt);
+      return( mulle_cpp_lexer_gt);
 
    case '?' :
-      return( lexer_questionmark);
+      return( mulle_cpp_lexer_questionmark);
 
    case '^' :
       switch( s[ 1])
       {
-      case '=' : return( lexer_circonflex_eq);
+      case '=' : return( mulle_cpp_lexer_circonflex_eq);
       }
-      return( lexer_circonflex);
+      return( mulle_cpp_lexer_circonflex);
 
    case '|' :
       switch( s[ 1])
       {
-      case '&' : return( lexer_bar_bar);
-      case '=' : return( lexer_bar_eq);
+      case '&' : return( mulle_cpp_lexer_bar_bar);
+      case '=' : return( mulle_cpp_lexer_bar_eq);
       }
-      return( lexer_bar);
+      return( mulle_cpp_lexer_bar);
 
    case '~' :
-      return( lexer_tilde);
+      return( mulle_cpp_lexer_tilde);
 
    }
 
-   assert( ! lexer_is_operator_character( *s));
+   assert( ! mulle_cpp_lexer_is_operator_character( *s));
 
    return( -1);
 }
 
 
-size_t   lexer_code_c_string_description( lexer_code_t code, char *buf, size_t length)
+size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code, char *buf, size_t length)
 {
    char   *s;
    int    value;
    char   *info;
 
-   if( lexer_code_is_state( code))
+   if( mulle_cpp_lexer_code_is_state( code))
    {
-      s = lexer_state_c_string_description( (enum lexer_state) code);
+      s = mulle_cpp_lexer_state_c_string_description( (enum mulle_cpp_lexer_state) code);
       info = "";
    }
    else
-      if( lexer_code_is_error( code))
+      if( mulle_cpp_lexer_code_is_error( code))
       {
-         s = lexer_error_c_string_description( (enum lexer_error) code);
+         s = mulle_cpp_lexer_error_c_string_description( (enum mulle_cpp_lexer_error) code);
          info = "ERROR ";
       }
       else
-         if( lexer_code_is_operator( code))
+         if( mulle_cpp_lexer_code_is_operator( code))
          {
-            s    = lexer_operator_code_c_string_description( (enum lexer_operator_code) code);
+            s    = mulle_cpp_lexer_operator_code_c_string_description( (enum mulle_cpp_lexer_operator_code) code);
             info = "OPERATOR ";
          }
          else
-            if( lexer_code_is_multichar( code))
+            if( mulle_cpp_lexer_code_is_multichar( code))
             {
-               s = lexer_multichar_c_string_description( (enum lexer_multichar_code) code);
+               s = mulle_cpp_lexer_multichar_c_string_description( (enum mulle_cpp_lexer_multichar_code) code);
                info = "";
             }
             else
             {
-               value = lexer_code_get_value( code);
-               if( lexer_code_is_utf8( code))
+               value = mulle_cpp_lexer_code_get_value( code);
+               if( mulle_cpp_lexer_code_is_utf8( code))
                   return( snprintf( buf, length, "UTF8 %0x", value));
                else
-                  if( lexer_code_is_unprintable( code))
+                  if( mulle_cpp_lexer_code_is_unprintable( code))
                      return( snprintf( buf, length, "ASCII %d", value));
                   else
                      return( snprintf( buf, length, "ASCII '%c'", value));

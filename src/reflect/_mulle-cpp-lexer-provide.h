@@ -9,8 +9,8 @@
  *
  *      mulle-sde environment --global set MULLE_MATCH_TO_C_RUN DISABLE
  */
-#ifndef _mulle__lexer__provide_h__
-#define _mulle__lexer__provide_h__
+#ifndef _mulle__cpp__lexer__provide_h__
+#define _mulle__cpp__lexer__provide_h__
 
 
 #include "lexer.h"

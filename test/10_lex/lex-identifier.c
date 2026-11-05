@@ -1,18 +1,18 @@
-#include <mulle-lexer/mulle-lexer.h>
+#include <mulle-cpp-lexer/mulle-cpp-lexer.h>
 
 
-void   callback( void *self, lexer_sel_t sel, struct lexer *l)
+void   callback( void *self, mulle_cpp_lexer_sel_t sel, struct mulle_cpp_lexer *l)
 {
    char       buf[ 128];
    int        len;
    uint32_t   hash;
 
    // MEMO: identifier have a hash
-   len = lexer_code_c_string_description( l->token.code, buf, sizeof( buf));
+   len = mulle_cpp_lexer_code_c_string_description( l->token.code, buf, sizeof( buf));
    assert( len < sizeof( buf));
-   if( _lexer_has_hash( l))
+   if( _mulle_cpp_lexer_has_hash( l))
    {
-      hash = _lexer_get_hash( l);
+      hash = _mulle_cpp_lexer_get_hash( l);
       printf( "%s (%x)\n", buf, hash);
    }
    else
@@ -22,33 +22,33 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
 
 int   main( void)
 {
-   struct lexer   l;
+   struct mulle_cpp_lexer   l;
 
    // known hash is 0xacf38390
-   lexer_init( &l, (char *) "for", -1, NULL);
-   _lexer_set_callback( &l, callback, NULL, 0);
+   mulle_cpp_lexer_init( &l, (char *) "for", -1, NULL);
+   _mulle_cpp_lexer_set_callback( &l, callback, NULL, 0);
    do
    {
-      _lexer_next( &l);
+      _mulle_cpp_lexer_next( &l);
       callback( NULL, 0, &l);
    }
-   while( l.token.code != lexer_eof);
+   while( l.token.code != mulle_cpp_lexer_eof);
 
-   lexer_done( &l);
+   mulle_cpp_lexer_done( &l);
 
-   lexer_init( &l, (char *) "abcdefghijklmnopqrstuvwxyz"
+   mulle_cpp_lexer_init( &l, (char *) "abcdefghijklmnopqrstuvwxyz"
                                     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                                     "0123456789"
                                     "_$", -1, NULL);
-   _lexer_set_callback( &l, callback, NULL, 0);
+   _mulle_cpp_lexer_set_callback( &l, callback, NULL, 0);
    do
    {
-      _lexer_next( &l);
+      _mulle_cpp_lexer_next( &l);
       callback( NULL, 0, &l);
    }
-   while( l.token.code != lexer_eof);
+   while( l.token.code != mulle_cpp_lexer_eof);
 
-   lexer_done( &l);
+   mulle_cpp_lexer_done( &l);
 
    return( 0);
 }

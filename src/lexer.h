@@ -1,5 +1,5 @@
-#ifndef lexer_h__
-#define lexer_h__
+#ifndef mulle_cpp_lexer_h__
+#define mulle_cpp_lexer_h__
 
 #include "lexer-token.h"
 
@@ -9,30 +9,30 @@
 //
 // can be provided on command line by -Dlexer_sel_t="char *"
 //
-#ifndef lexer_sel_t
+#ifndef mulle_cpp_lexer_sel_t
 # ifdef __APPLE__
-#  define  lexer_sel_t   void *
+#  define  mulle_cpp_lexer_sel_t   void *
 # else
-#  define lexer_sel_t    uint32_t
+#  define mulle_cpp_lexer_sel_t    uint32_t
 # endif
 #endif
 
-struct lexer;
+struct mulle_cpp_lexer;
 
-typedef void   lexer_callback( void *, lexer_sel_t, struct lexer *);
+typedef void   mulle_cpp_lexer_callback( void *, mulle_cpp_lexer_sel_t, struct mulle_cpp_lexer *);
 
 // Dealing with extra_newlines.
 //
 // An interesting EOL (non-hidden) for cpp(non-continuation) can only
 // be part of:
 //
-//    lexer_newline, lexer_eol_comment
+//    mulle_cpp_lexer_newline, mulle_cpp_lexer_eol_comment
 //
 // Multiline comment and all other tokens can contain extra_newlines as well.
 // These are hidden by continuation handling and are represented by the
 // ranges of a token.
 //
-struct lexer
+struct mulle_cpp_lexer
 {
    //
    // The token as its being parsed (keep in first position)
@@ -40,7 +40,7 @@ struct lexer
    // if you want to keep hold of them . The strings being pointed to by the
    // ranges are not managed by the lexer though.
    //
-   struct lexer_token     token;
+   struct mulle_cpp_lexer_token     token;
    uintptr_t              hash;  // valid if token.code is indentifier
 
    uintptr_t              line;
@@ -58,13 +58,13 @@ struct lexer
    char           *file_end;
 
    // callback for tokens
-   lexer_callback         *output;
+   mulle_cpp_lexer_callback         *output;
    void                   *output_self;
-   lexer_sel_t            output_sel;  // different for APPLE/MulleObjC
+   mulle_cpp_lexer_sel_t            output_sel;  // different for APPLE/MulleObjC
 
    // more internal lexer  state
-   enum lexer_state       (*functions[ n_lexer_states])( struct lexer *);
-   enum lexer_state       next_state;
+   enum mulle_cpp_lexer_state       (*functions[ n_mulle_cpp_lexer_states])( struct mulle_cpp_lexer *);
+   enum mulle_cpp_lexer_state       next_state;
 
    // get out of the lexer so
    jmp_buf                env;
@@ -77,170 +77,170 @@ struct lexer
 };
 
 
-void   lexer_init( struct lexer *l, char *s, size_t length,
+void   mulle_cpp_lexer_init( struct mulle_cpp_lexer *l, char *s, size_t length,
                    struct mulle_allocator *allocator);
 
-static inline void   lexer_init_data( struct lexer *l,
+static inline void   mulle_cpp_lexer_init_data( struct mulle_cpp_lexer *l,
                                       struct mulle_utf8data data,
                                       struct mulle_allocator *allocator)
 {
-   lexer_init( l, data.characters, data.length, allocator);
+   mulle_cpp_lexer_init( l, data.characters, data.length, allocator);
 }
 
 
-int    lexer_loop( struct lexer *l);
-void   lexer_done( struct lexer *l);
+int    mulle_cpp_lexer_loop( struct mulle_cpp_lexer *l);
+void   mulle_cpp_lexer_done( struct mulle_cpp_lexer *l);
 
-struct lexer_token   *_lexer_next( struct lexer *l);
+struct mulle_cpp_lexer_token   *_mulle_cpp_lexer_next( struct mulle_cpp_lexer *l);
 
 
 // so undecided what I prefer :)
-static inline struct lexer_token   *_lexer_next_token( struct lexer *l)
+static inline struct mulle_cpp_lexer_token   *_mulle_cpp_lexer_next_token( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_next( l));
+   return( _mulle_cpp_lexer_next( l));
 }
 
 
-static inline struct lexer_token   *lexer_next_token( struct lexer *l)
+static inline struct mulle_cpp_lexer_token   *mulle_cpp_lexer_next_token( struct mulle_cpp_lexer *l)
 {
    if( l)
-      return( _lexer_next( l));
+      return( _mulle_cpp_lexer_next( l));
    return( NULL);
 }
 
 
-void   _lexer_trace_token( struct lexer *l, FILE *fp);
+void   _mulle_cpp_lexer_trace_token( struct mulle_cpp_lexer *l, FILE *fp);
 
 
-static inline void   _lexer_set_ignore_until_cpp( struct lexer *l)
+static inline void   _mulle_cpp_lexer_set_ignore_until_cpp( struct mulle_cpp_lexer *l)
 {
-   l->next_state = lexer_ignored;
+   l->next_state = mulle_cpp_lexer_ignored;
 }
 
 
-static inline void   _lexer_unset_ignore_until_cpp( struct lexer *l)
+static inline void   _mulle_cpp_lexer_unset_ignore_until_cpp( struct mulle_cpp_lexer *l)
 {
-   l->next_state = lexer_unknown;
+   l->next_state = mulle_cpp_lexer_unknown;
 }
 
 
-static inline int   _lexer_is_logical_line_end( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_logical_line_end( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_newline( l->token.code) ||
-           lexer_code_is_eof( l->token.code));
+   return( mulle_cpp_lexer_code_is_newline( l->token.code) ||
+           mulle_cpp_lexer_code_is_eof( l->token.code));
 
 }
 
 
-static inline int   _lexer_is_eof( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_eof( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_eof( l->token.code));
+   return( mulle_cpp_lexer_code_is_eof( l->token.code));
 }
 
 
-static inline int   _lexer_is_space( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_space( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_space( l->token.code));
+   return( mulle_cpp_lexer_code_is_space( l->token.code));
 }
 
 
-static inline int   _lexer_is_space_or_comment( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_space_or_comment( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_space_or_comment( l->token.code));
+   return( mulle_cpp_lexer_code_is_space_or_comment( l->token.code));
 }
 
 
-static inline int   _lexer_is_string( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_string( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_string( l->token.code));
+   return( mulle_cpp_lexer_code_is_string( l->token.code));
 }
 
 
-static inline int   _lexer_is_lozenge_string( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_lozenge_string( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_lozenge_string( l->token.code));
+   return( mulle_cpp_lexer_code_is_lozenge_string( l->token.code));
 }
 
 
-static inline int   _lexer_is_identifier( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_identifier( struct mulle_cpp_lexer *l)
 {
-   return( lexer_code_is_identifier( l->token.code));
+   return( mulle_cpp_lexer_code_is_identifier( l->token.code));
 }
 
 
-static inline int   _lexer_has_hash( struct lexer *l)
+static inline int   _mulle_cpp_lexer_has_hash( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_has_hash( &l->token));
+   return( _mulle_cpp_lexer_token_has_hash( &l->token));
 }
 
 
-static inline int   _lexer_has_extra_newlines( struct lexer *l)
+static inline int   _mulle_cpp_lexer_has_extra_newlines( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_has_extra_newlines( &l->token));
+   return( _mulle_cpp_lexer_token_has_extra_newlines( &l->token));
 }
 
 
-static inline int   _lexer_get_extra_newlines( struct lexer *l)
+static inline int   _mulle_cpp_lexer_get_extra_newlines( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_get_extra_newlines( &l->token));
+   return( _mulle_cpp_lexer_token_get_extra_newlines( &l->token));
 
 }
 
-static inline lexer_code_t   _lexer_get_code( struct lexer *l)
+static inline mulle_cpp_lexer_code_t   _mulle_cpp_lexer_get_code( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_get_code( &l->token));
+   return( _mulle_cpp_lexer_token_get_code( &l->token));
 }
 
 // this is the token start line
-static inline uintptr_t   _lexer_get_start_line( struct lexer *l)
+static inline uintptr_t   _mulle_cpp_lexer_get_start_line( struct mulle_cpp_lexer *l)
 {
    return( l->line - l->token.extra_newlines);
 }
 
 
-static inline uintptr_t   _lexer_get_current_line( struct lexer *l)
+static inline uintptr_t   _mulle_cpp_lexer_get_current_line( struct mulle_cpp_lexer *l)
 {
    return( l->line);
 }
 
 
-static inline void   _lexer_set_current_line( struct lexer *l, uintptr_t line)
+static inline void   _mulle_cpp_lexer_set_current_line( struct mulle_cpp_lexer *l, uintptr_t line)
 {
    l->line = line;
 }
 
 
-static inline int   _lexer_is_debug( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_debug( struct mulle_cpp_lexer *l)
 {
    return( l->debug);
 }
 
 
-static inline void   _lexer_set_debug( struct lexer *l, int flag)
+static inline void   _mulle_cpp_lexer_set_debug( struct mulle_cpp_lexer *l, int flag)
 {
    l->debug = flag;
 }
 
 
-static inline void   _lexer_set_parses_lozenge_string( struct lexer *l, int flag)
+static inline void   _mulle_cpp_lexer_set_parses_lozenge_string( struct mulle_cpp_lexer *l, int flag)
 {
    l->parses_lozenge_string = flag ? 1 :  0;
 }
 
 
-static inline int   _lexer_parses_lozenge_string( struct lexer *l)
+static inline int   _mulle_cpp_lexer_parses_lozenge_string( struct mulle_cpp_lexer *l)
 {
    return( l->parses_lozenge_string);
 }
 
 
-static inline void   _lexer_set_keeps_string_backslash( struct lexer *l, int flag)
+static inline void   _mulle_cpp_lexer_set_keeps_string_backslash( struct mulle_cpp_lexer *l, int flag)
 {
    l->keeps_string_backslash = flag ? 1 : 0;
 }
 
 
-static inline int   _lexer_keeps_string_backslash( struct lexer *l)
+static inline int   _mulle_cpp_lexer_keeps_string_backslash( struct mulle_cpp_lexer *l)
 {
    return( l->keeps_string_backslash);
 }
@@ -248,111 +248,111 @@ static inline int   _lexer_keeps_string_backslash( struct lexer *l)
 
 //
 // 0: don't jump
-// 1 :jump/set by lexer_loop!
+// 1 :jump/set by mulle_cpp_lexer_loop!
 //
-static inline void   _lexer_set_longjmp_on_eof( struct lexer *l, int flag)
+static inline void   _mulle_cpp_lexer_set_longjmp_on_eof( struct mulle_cpp_lexer *l, int flag)
 {
    l->longjmp_on_eof = flag ? 1 : 0;
 }
 
 
-static inline int    _lexer_does_longjmp_on_eof( struct lexer *l)
+static inline int    _mulle_cpp_lexer_does_longjmp_on_eof( struct mulle_cpp_lexer *l)
 {
    return( l->longjmp_on_eof);
 }
 
 
-static inline struct lexer_token   *_lexer_get_token( struct lexer *l)
+static inline struct mulle_cpp_lexer_token   *_mulle_cpp_lexer_get_token( struct mulle_cpp_lexer *l)
 {
    return( &l->token);
 }
 
 
-static inline struct lexer_rangearray  *_lexer_get_ranges( struct lexer *l)
+static inline struct mulle_cpp_lexer_rangearray  *_mulle_cpp_lexer_get_ranges( struct mulle_cpp_lexer *l)
 {
    return( &l->token.ranges);
 }
 
 
-static inline int   _lexer_is_single_byte_no_continuations( struct lexer *l)
+static inline int   _mulle_cpp_lexer_is_single_byte_no_continuations( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_is_single_byte_no_continuations( &l->token));
+   return( _mulle_cpp_lexer_token_is_single_byte_no_continuations( &l->token));
 }
 
 
-static inline int   _lexer_has_continuations( struct lexer *l)
+static inline int   _mulle_cpp_lexer_has_continuations( struct mulle_cpp_lexer *l)
 {
-   struct lexer_rangearray  *ranges;
+   struct mulle_cpp_lexer_rangearray  *ranges;
 
-   ranges = _lexer_get_ranges( l);
-   return( _lexer_rangearray_get_count( ranges) > 1);
+   ranges = _mulle_cpp_lexer_get_ranges( l);
+   return( _mulle_cpp_lexer_rangearray_get_count( ranges) > 1);
 }
 
 
-static inline uintptr_t    _lexer_get_hash( struct lexer *l)
+static inline uintptr_t    _mulle_cpp_lexer_get_hash( struct mulle_cpp_lexer *l)
 {
    // otherwise the hash is invalid and must not be queried
-   assert( _lexer_is_identifier( l));
+   assert( _mulle_cpp_lexer_is_identifier( l));
    return( l->hash);
 }
 
 
-static inline void   *_lexer_get_userinfo( struct lexer *l)
+static inline void   *_mulle_cpp_lexer_get_userinfo( struct mulle_cpp_lexer *l)
 {
    return( &l->userinfo);
 }
 
 
-static inline void   _lexer_set_userinfo( struct lexer *l, void *userinfo)
+static inline void   _mulle_cpp_lexer_set_userinfo( struct mulle_cpp_lexer *l, void *userinfo)
 {
    l->userinfo = userinfo;
 }
 
 
 // TODO: since lexer token is always the same, we
-static inline void   _lexer_perform_callback( struct lexer *l)
+static inline void   _mulle_cpp_lexer_perform_callback( struct mulle_cpp_lexer *l)
 {
-   assert( l->token.code != lexer_unknown);
+   assert( l->token.code != mulle_cpp_lexer_unknown);
    (*l->output)( l->output_self, l->output_sel, l);
 }
 
 
-static inline void   _lexer_set_callback( struct lexer *l,
-                                          lexer_callback *callback,
+static inline void   _mulle_cpp_lexer_set_callback( struct mulle_cpp_lexer *l,
+                                          mulle_cpp_lexer_callback *callback,
                                           void *self,
-                                          lexer_sel_t sel)
+                                          mulle_cpp_lexer_sel_t sel)
 {
    l->output      = callback;
    l->output_self = self;
    l->output_sel  = sel;
 }
 
-int   lexer_read( struct lexer *l, char *filename);
-int   lexer_write( struct lexer *l, char *filename);
+int   mulle_cpp_lexer_read( struct mulle_cpp_lexer *l, char *filename);
+int   mulle_cpp_lexer_write( struct mulle_cpp_lexer *l, char *filename);
 
 
 static inline uintptr_t
-   _lexer_get_token_bytelength( struct lexer *l)
+   _mulle_cpp_lexer_get_token_bytelength( struct mulle_cpp_lexer *l)
 {
-   return( _lexer_token_get_length( &l->token));
+   return( _mulle_cpp_lexer_token_get_length( &l->token));
 }
 
 
 static inline size_t
-   _lexer_get_token_bytes( struct lexer *l, char *dst, size_t max)
+   _mulle_cpp_lexer_get_token_bytes( struct mulle_cpp_lexer *l, char *dst, size_t max)
 {
-   return( _lexer_token_get_bytes( &l->token, dst, max));
+   return( _mulle_cpp_lexer_token_get_bytes( &l->token, dst, max));
 }
 
 
-static inline int   _lexer_get_token_byte( struct lexer *l, unsigned int i)
+static inline int   _mulle_cpp_lexer_get_token_byte( struct mulle_cpp_lexer *l, unsigned int i)
 {
-   return(  _lexer_token_get_byte( &l->token, i));
+   return(  _mulle_cpp_lexer_token_get_byte( &l->token, i));
 }
 
 // not used ciurr
 MULLE_C_NO_RETURN
-static inline void   lexer_fatal( struct lexer *l)
+static inline void   mulle_cpp_lexer_fatal( struct mulle_cpp_lexer *l)
 {
    longjmp( l->env, 1); // -> -1
 }

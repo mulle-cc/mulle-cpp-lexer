@@ -14,7 +14,7 @@ export PROJECT_SOURCE_DIR="src"
 #
 #
 #
-export PROJECT_NAME="mulle-lexer"
+export PROJECT_NAME="mulle-cpp-lexer"
 
 
 #
@@ -32,7 +32,7 @@ export PROJECT_DOWNCASE_IDENTIFIER="mulle_lexer"
 #
 #
 #
-export PROJECT_UPCASE_IDENTIFIER="MULLE_LEXER"
+export PROJECT_UPCASE_IDENTIFIER="MULLE_CPP_LEXER"
 
 
 #

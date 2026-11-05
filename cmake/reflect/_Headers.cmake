@@ -19,7 +19,7 @@ src
 # contents selected with patternfile ??-header--private-generated-headers
 #
 set( PRIVATE_GENERATED_HEADERS
-src/reflect/_mulle-lexer-include-private.h
+src/reflect/_mulle-cpp-lexer-include-private.h
 )
 
 #
@@ -40,8 +40,8 @@ src/lexer-private.h
 # contents selected with patternfile ??-header--public-generated-headers
 #
 set( PUBLIC_GENERATED_HEADERS
-src/reflect/_mulle-lexer-include.h
-src/reflect/_mulle-lexer-provide.h
+src/reflect/_mulle-cpp-lexer-include.h
+src/reflect/_mulle-cpp-lexer-provide.h
 )
 
 #
@@ -65,6 +65,6 @@ src/lexer-token.h
 src/lexer-types.h
 src/mulle-bitoperations.h
 src/mulle-c-escapes.h
-src/mulle-lexer.h
+src/mulle-cpp-lexer.h
 )
 

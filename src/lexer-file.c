@@ -17,8 +17,8 @@
 static char   illegal_utf8[ 6] = { 0x0, 0xf0, 0x28, 0x8c, 0xbc, 0x00 };
 
 
-void   _lexer_fileheader_init( struct lexer_fileheader *header,
-                               struct lexer_filecomposer *composer)
+void   _mulle_cpp_lexer_fileheader_init( struct mulle_cpp_lexer_fileheader *header,
+                               struct mulle_cpp_lexer_filecomposer *composer)
 {
    assert( composer->type == 16 || composer->type == 32 || composer->type == 64);
 
@@ -30,9 +30,9 @@ void   _lexer_fileheader_init( struct lexer_fileheader *header,
    header->allocator       = NULL;
 
    header->ranges_size     = _mulle_structarray_get_used_as_length( &composer->ranges);
-   header->ranges_offset   = sizeof( struct lexer_fileheader);
+   header->ranges_offset   = sizeof( struct mulle_cpp_lexer_fileheader);
 
-   // at least an lexer_eof token must be in there
+   // at least an mulle_cpp_lexer_eof token must be in there
    assert( header->ranges_size);
 
    header->tokens_size     = _mulle_structarray_get_used_as_length( &composer->tokens);
@@ -49,15 +49,15 @@ void   _lexer_fileheader_init( struct lexer_fileheader *header,
 }
 
 
-void   _lexer_filereader_done( struct lexer_fileheader *header)
+void   _mulle_cpp_lexer_filereader_done( struct mulle_cpp_lexer_fileheader *header)
 {
 }
 
 
-int   _lexer_fileheader_validate( struct lexer_fileheader *header,
+int   _mulle_cpp_lexer_fileheader_validate( struct mulle_cpp_lexer_fileheader *header,
                                   uint64_t length)
 {
-   if( length < sizeof( struct lexer_fileheader))
+   if( length < sizeof( struct mulle_cpp_lexer_fileheader))
    {
       errno = ENOEXEC;
       return( -1);
@@ -112,26 +112,26 @@ int   _lexer_fileheader_validate( struct lexer_fileheader *header,
  * The 16 32 64 functions are really just "template" expanded code for the
  * different types.
  */
-static inline void    _lexer_filereader16_init( struct _lexer_filereader16 *ctxt,
+static inline void    _mulle_cpp_lexer_filereader16_init( struct _mulle_cpp_lexer_filereader16 *ctxt,
                                                 struct mulle_data *token_data,
                                                 struct mulle_data *range_data,
                                                 struct mulle_data *hash_data,
                                                 struct mulle_data *newline_data)
 {
-   struct lexer_filetoken16   *tokens;
-   struct lexer_filetoken16   *tokens_sentinel;
-   struct lexer_filerange16   *ranges;
-   struct lexer_filerange16   *ranges_sentinel;
+   struct mulle_cpp_lexer_filetoken16   *tokens;
+   struct mulle_cpp_lexer_filetoken16   *tokens_sentinel;
+   struct mulle_cpp_lexer_filerange16   *ranges;
+   struct mulle_cpp_lexer_filerange16   *ranges_sentinel;
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *newlines;
    uintptr_t                  *newlines_sentinel;
 
-   ctxt->tokens            = (struct lexer_filetoken16 *) token_data->bytes;
-   ctxt->tokens_sentinel   = (struct lexer_filetoken16 *) &((char *) token_data->bytes)[ token_data->length];
+   ctxt->tokens            = (struct mulle_cpp_lexer_filetoken16 *) token_data->bytes;
+   ctxt->tokens_sentinel   = (struct mulle_cpp_lexer_filetoken16 *) &((char *) token_data->bytes)[ token_data->length];
 
-   ctxt->ranges            = (struct lexer_filerange16 *) range_data->bytes;
-   ctxt->ranges_sentinel   = (struct lexer_filerange16 *) &((char *) range_data->bytes)[ range_data->length];
+   ctxt->ranges            = (struct mulle_cpp_lexer_filerange16 *) range_data->bytes;
+   ctxt->ranges_sentinel   = (struct mulle_cpp_lexer_filerange16 *) &((char *) range_data->bytes)[ range_data->length];
 
    ctxt->hashes            = (uintptr_t *) hash_data->bytes;
    ctxt->hashes_sentinel   = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
@@ -149,14 +149,14 @@ static inline void    _lexer_filereader16_init( struct _lexer_filereader16 *ctxt
 //
 // this runs the lever via a lexer16_file from the lexer
 //
-static struct lexer_token   *_next16( struct lexer_filelexer *p)
+static struct mulle_cpp_lexer_token   *_next16( struct mulle_cpp_lexer_filelexer *p)
 {
-   struct lexer_filerange16     *token_ranges_sentinel;
-   struct lexer_range           *curr;
-   struct lexer_filetoken16     *t;
-   struct lexer_filerange16     *r;
-   struct lexer                 *l;
-   struct _lexer_filereader16   *ctxt;
+   struct mulle_cpp_lexer_filerange16     *token_ranges_sentinel;
+   struct mulle_cpp_lexer_range           *curr;
+   struct mulle_cpp_lexer_filetoken16     *t;
+   struct mulle_cpp_lexer_filerange16     *r;
+   struct mulle_cpp_lexer                 *l;
+   struct _mulle_cpp_lexer_filereader16   *ctxt;
 
    l    = &p->l;
    ctxt = &p->r.ctxt._16;
@@ -164,8 +164,8 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    t = ctxt->t;
    if( t >= ctxt->tokens_sentinel)
    {
-      _lexer_rangearray_reset( &l->token.ranges);
-      l->token.code         = lexer_eof;
+      _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
+      l->token.code         = mulle_cpp_lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -173,11 +173,11 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    token_ranges_sentinel = &ctxt->r[ t->n_ranges];
    assert( token_ranges_sentinel <= ctxt->ranges_sentinel);
 
-   _lexer_rangearray_reset( &l->token.ranges);
+   _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
    r = ctxt->r;
    while( r < token_ranges_sentinel)
    {
-      curr        = _lexer_rangearray_reserve( &l->token.ranges);
+      curr        = _mulle_cpp_lexer_rangearray_reserve( &l->token.ranges);
       curr->start = &l->file_start[ r->start];
       curr->end   = &l->file_start[ r->end];
 
@@ -186,12 +186,12 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    ctxt->r = r;
 
    l->token.code = t->code;
-   if( _lexer_token_has_hash( &l->token))
+   if( _mulle_cpp_lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
       l->hash = *ctxt->h++;
    }
-   if( _lexer_token_has_extra_newlines( &l->token))
+   if( _mulle_cpp_lexer_token_has_extra_newlines( &l->token))
    {
       assert( ctxt->n < ctxt->newlines_sentinel);
       l->token.extra_newlines = *ctxt->n++;
@@ -199,32 +199,32 @@ static struct lexer_token   *_next16( struct lexer_filelexer *p)
    ++ctxt->t;
 
 #if defined( DEBUG) || defined( MULLE_TEST)
-   _lexer_trace_token( l, stderr);
+   _mulle_cpp_lexer_trace_token( l, stderr);
 #endif
    return( &l->token);
 }
 
 
-static inline void    _lexer_filereader32_init( struct _lexer_filereader32 *ctxt,
+static inline void    _mulle_cpp_lexer_filereader32_init( struct _mulle_cpp_lexer_filereader32 *ctxt,
                                                 struct mulle_data *token_data,
                                                 struct mulle_data *range_data,
                                                 struct mulle_data *hash_data,
                                                 struct mulle_data *newline_data)
 {
-   struct lexer_filetoken32   *tokens;
-   struct lexer_filetoken32   *tokens_sentinel;
-   struct lexer_filerange32   *ranges;
-   struct lexer_filerange32   *ranges_sentinel;
+   struct mulle_cpp_lexer_filetoken32   *tokens;
+   struct mulle_cpp_lexer_filetoken32   *tokens_sentinel;
+   struct mulle_cpp_lexer_filerange32   *ranges;
+   struct mulle_cpp_lexer_filerange32   *ranges_sentinel;
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *newlines;
    uintptr_t                  *newlines_sentinel;
 
-   ctxt->tokens            = (struct lexer_filetoken32 *) token_data->bytes;
-   ctxt->tokens_sentinel   = (struct lexer_filetoken32 *) &((char *) token_data->bytes)[ token_data->length];
+   ctxt->tokens            = (struct mulle_cpp_lexer_filetoken32 *) token_data->bytes;
+   ctxt->tokens_sentinel   = (struct mulle_cpp_lexer_filetoken32 *) &((char *) token_data->bytes)[ token_data->length];
 
-   ctxt->ranges            = (struct lexer_filerange32 *) range_data->bytes;
-   ctxt->ranges_sentinel   = (struct lexer_filerange32 *) &((char *) range_data->bytes)[ range_data->length];
+   ctxt->ranges            = (struct mulle_cpp_lexer_filerange32 *) range_data->bytes;
+   ctxt->ranges_sentinel   = (struct mulle_cpp_lexer_filerange32 *) &((char *) range_data->bytes)[ range_data->length];
 
    ctxt->hashes            = (uintptr_t *) hash_data->bytes;
    ctxt->hashes_sentinel   = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
@@ -240,22 +240,22 @@ static inline void    _lexer_filereader32_init( struct _lexer_filereader32 *ctxt
 
 
 
-static struct lexer_token   *_next32( struct lexer_filelexer *p)
+static struct mulle_cpp_lexer_token   *_next32( struct mulle_cpp_lexer_filelexer *p)
 {
-   struct lexer_filerange32     *token_ranges_sentinel;
-   struct lexer_range           *curr;
-   struct lexer_filetoken32     *t;
-   struct lexer_filerange32     *r;
-   struct lexer                 *l;
-   struct _lexer_filereader32   *ctxt;
+   struct mulle_cpp_lexer_filerange32     *token_ranges_sentinel;
+   struct mulle_cpp_lexer_range           *curr;
+   struct mulle_cpp_lexer_filetoken32     *t;
+   struct mulle_cpp_lexer_filerange32     *r;
+   struct mulle_cpp_lexer                 *l;
+   struct _mulle_cpp_lexer_filereader32   *ctxt;
 
    l    = &p->l;
    ctxt = &p->r.ctxt._32;
    t    = ctxt->t;
    if( t >= ctxt->tokens_sentinel)
    {
-      _lexer_rangearray_reset( &l->token.ranges);
-      l->token.code         = lexer_eof;
+      _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
+      l->token.code         = mulle_cpp_lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -263,11 +263,11 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    token_ranges_sentinel = &ctxt->r[ t->n_ranges];
    assert( token_ranges_sentinel <= ctxt->ranges_sentinel);
 
-   _lexer_rangearray_reset( &l->token.ranges);
+   _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
    r = ctxt->r;
    while( r < token_ranges_sentinel)
    {
-      curr        = _lexer_rangearray_reserve( &l->token.ranges);
+      curr        = _mulle_cpp_lexer_rangearray_reserve( &l->token.ranges);
       curr->start = &l->file_start[ r->start];
       curr->end   = &l->file_start[ r->end];
 
@@ -276,12 +276,12 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    ctxt->r = r;
 
    l->token.code = t->code;
-   if( _lexer_token_has_hash( &l->token))
+   if( _mulle_cpp_lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
       l->hash = *ctxt->h++;
    }
-   if( _lexer_token_has_extra_newlines( &l->token))
+   if( _mulle_cpp_lexer_token_has_extra_newlines( &l->token))
    {
       assert( ctxt->n < ctxt->newlines_sentinel);
       l->token.extra_newlines = *ctxt->n++;
@@ -289,7 +289,7 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
    ++ctxt->t;
 
 #if defined( DEBUG) || defined( MULLE_TEST)
-   _lexer_trace_token( l, stderr);
+   _mulle_cpp_lexer_trace_token( l, stderr);
 #endif
 
    return( &l->token);
@@ -297,26 +297,26 @@ static struct lexer_token   *_next32( struct lexer_filelexer *p)
 
 
 
-static inline void    _lexer_filereader64_init( struct _lexer_filereader64 *ctxt,
+static inline void    _mulle_cpp_lexer_filereader64_init( struct _mulle_cpp_lexer_filereader64 *ctxt,
                                                 struct mulle_data *token_data,
                                                 struct mulle_data *range_data,
                                                 struct mulle_data *hash_data,
                                                 struct mulle_data *newline_data)
 {
-   struct lexer_filetoken64   *tokens;
-   struct lexer_filetoken64   *tokens_sentinel;
-   struct lexer_filerange64   *ranges;
-   struct lexer_filerange64   *ranges_sentinel;
+   struct mulle_cpp_lexer_filetoken64   *tokens;
+   struct mulle_cpp_lexer_filetoken64   *tokens_sentinel;
+   struct mulle_cpp_lexer_filerange64   *ranges;
+   struct mulle_cpp_lexer_filerange64   *ranges_sentinel;
    uintptr_t                  *hashes;
    uintptr_t                  *hashes_sentinel;
    uintptr_t                  *newlines;
    uintptr_t                  *newlines_sentinel;
 
-   ctxt->tokens            = (struct lexer_filetoken64 *) token_data->bytes;
-   ctxt->tokens_sentinel   = (struct lexer_filetoken64 *) &((char *) token_data->bytes)[ token_data->length];
+   ctxt->tokens            = (struct mulle_cpp_lexer_filetoken64 *) token_data->bytes;
+   ctxt->tokens_sentinel   = (struct mulle_cpp_lexer_filetoken64 *) &((char *) token_data->bytes)[ token_data->length];
 
-   ctxt->ranges            = (struct lexer_filerange64 *) range_data->bytes;
-   ctxt->ranges_sentinel   = (struct lexer_filerange64 *) &((char *) range_data->bytes)[ range_data->length];
+   ctxt->ranges            = (struct mulle_cpp_lexer_filerange64 *) range_data->bytes;
+   ctxt->ranges_sentinel   = (struct mulle_cpp_lexer_filerange64 *) &((char *) range_data->bytes)[ range_data->length];
 
    ctxt->hashes            = (uintptr_t *) hash_data->bytes;
    ctxt->hashes_sentinel   = (uintptr_t *) &((char *) hash_data->bytes)[ hash_data->length];
@@ -331,22 +331,22 @@ static inline void    _lexer_filereader64_init( struct _lexer_filereader64 *ctxt
 };
 
 
-static struct lexer_token *   _next64( struct lexer_filelexer *p)
+static struct mulle_cpp_lexer_token *   _next64( struct mulle_cpp_lexer_filelexer *p)
 {
-   struct lexer_filerange64     *token_ranges_sentinel;
-   struct lexer_range           *curr;
-   struct lexer_filetoken64     *t;
-   struct lexer_filerange64     *r;
-   struct lexer                 *l;
-   struct _lexer_filereader64   *ctxt;
+   struct mulle_cpp_lexer_filerange64     *token_ranges_sentinel;
+   struct mulle_cpp_lexer_range           *curr;
+   struct mulle_cpp_lexer_filetoken64     *t;
+   struct mulle_cpp_lexer_filerange64     *r;
+   struct mulle_cpp_lexer                 *l;
+   struct _mulle_cpp_lexer_filereader64   *ctxt;
 
    l    = &p->l;
    ctxt = &p->r.ctxt._64;
    t    = ctxt->t;
    if( t >= ctxt->tokens_sentinel)
    {
-      _lexer_rangearray_reset( &l->token.ranges);
-      l->token.code         = lexer_eof;
+      _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
+      l->token.code         = mulle_cpp_lexer_eof;
       l->token.extra_newlines = 0;
       return( NULL);
    }
@@ -354,11 +354,11 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    token_ranges_sentinel = &ctxt->r[ t->n_ranges];
    assert( token_ranges_sentinel <= ctxt->ranges_sentinel);
 
-   _lexer_rangearray_reset( &l->token.ranges);
+   _mulle_cpp_lexer_rangearray_reset( &l->token.ranges);
    r = ctxt->r;
    while( r < token_ranges_sentinel)
    {
-      curr        = _lexer_rangearray_reserve( &l->token.ranges);
+      curr        = _mulle_cpp_lexer_rangearray_reserve( &l->token.ranges);
       curr->start = &l->file_start[ r->start];
       curr->end   = &l->file_start[ r->end];
 
@@ -367,12 +367,12 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    ctxt->r = r;
 
    l->token.code = t->code;
-   if( _lexer_token_has_hash( &l->token))
+   if( _mulle_cpp_lexer_token_has_hash( &l->token))
    {
       assert( ctxt->h < ctxt->hashes_sentinel);
       l->hash = *ctxt->h++;
    }
-   if( _lexer_token_has_extra_newlines( &l->token))
+   if( _mulle_cpp_lexer_token_has_extra_newlines( &l->token))
    {
       assert( ctxt->n < ctxt->newlines_sentinel);
       l->token.extra_newlines = *ctxt->n++;
@@ -380,17 +380,17 @@ static struct lexer_token *   _next64( struct lexer_filelexer *p)
    ++ctxt->t;
 
 #if defined( DEBUG) || defined( MULLE_TEST)
-   _lexer_trace_token( l, stderr);
+   _mulle_cpp_lexer_trace_token( l, stderr);
 #endif
 
    return( &l->token);
 }
 
 
-static void   _loop( struct lexer_filelexer *p)
+static void   _loop( struct mulle_cpp_lexer_filelexer *p)
 {
    while( _next64( p))
-      _lexer_perform_callback( &p->l);
+      _mulle_cpp_lexer_perform_callback( &p->l);
 }
 
 
@@ -398,24 +398,24 @@ static void   _loop( struct lexer_filelexer *p)
 // this feeds the lexer with tokens, bypassing the usual parsing
 // and then calls the callback
 //
-static void  _lexer_filereader_init( struct _lexer_filereader *reader,
-                                     struct lexer_file *f)
+static void  _mulle_cpp_lexer_filereader_init( struct _mulle_cpp_lexer_filereader *reader,
+                                     struct mulle_cpp_lexer_file *f)
 {
    struct mulle_data   tokens;
    struct mulle_data   ranges;
    struct mulle_data   hashes;
    struct mulle_data   newlines;
 
-   ranges   = _lexer_file_get_ranges_data( f);
-   tokens   = _lexer_file_get_tokens_data( f);
-   hashes   = _lexer_file_get_hashes_data( f);
-   newlines = _lexer_file_get_newlines_data( f);
+   ranges   = _mulle_cpp_lexer_file_get_ranges_data( f);
+   tokens   = _mulle_cpp_lexer_file_get_tokens_data( f);
+   hashes   = _mulle_cpp_lexer_file_get_hashes_data( f);
+   newlines = _mulle_cpp_lexer_file_get_newlines_data( f);
 
    reader->type = f->header.type;
    switch( reader->type)
    {
    case 16 :
-      _lexer_filereader16_init( &reader->ctxt._16,
+      _mulle_cpp_lexer_filereader16_init( &reader->ctxt._16,
                                 &tokens,
                                 &ranges,
                                 &hashes,
@@ -423,7 +423,7 @@ static void  _lexer_filereader_init( struct _lexer_filereader *reader,
       break;
 
    case 32 :
-      _lexer_filereader32_init( &reader->ctxt._32,
+      _mulle_cpp_lexer_filereader32_init( &reader->ctxt._32,
                                 &tokens,
                                 &ranges,
                                 &hashes,
@@ -431,7 +431,7 @@ static void  _lexer_filereader_init( struct _lexer_filereader *reader,
       break;
 
    case 64 :
-      _lexer_filereader64_init( &reader->ctxt._64,
+      _mulle_cpp_lexer_filereader64_init( &reader->ctxt._64,
                                 &tokens,
                                 &ranges,
                                 &hashes,
@@ -441,11 +441,11 @@ static void  _lexer_filereader_init( struct _lexer_filereader *reader,
 }
 
 
-void  _lexer_filelexer_init( struct lexer_filelexer *p,
-                             struct lexer_file *f)
+void  _mulle_cpp_lexer_filelexer_init( struct mulle_cpp_lexer_filelexer *p,
+                             struct mulle_cpp_lexer_file *f)
 {
-   lexer_init_data( &p->l, _lexer_file_get_chars_data( f), NULL);
-   _lexer_filereader_init( &p->r, f);
+   mulle_cpp_lexer_init_data( &p->l, _mulle_cpp_lexer_file_get_chars_data( f), NULL);
+   _mulle_cpp_lexer_filereader_init( &p->r, f);
 
    switch( f->header.type)
    {
@@ -467,10 +467,10 @@ void  _lexer_filelexer_init( struct lexer_filelexer *p,
 //
 // probably only useful for tests. Usually cpp will memory map the file
 //
-struct lexer_file   *lexer_file_open( char *filename,
+struct mulle_cpp_lexer_file   *mulle_cpp_lexer_file_open( char *filename,
                                       struct mulle_allocator *allocator)
 {
-   struct lexer_file   *file;
+   struct mulle_cpp_lexer_file   *file;
    FILE                *fp;
    long                length;
    long                ingested;
@@ -511,7 +511,7 @@ struct lexer_file   *lexer_file_open( char *filename,
    }
    fclose( fp);
 
-   if( _lexer_fileheader_validate( &file->header, length))
+   if( _mulle_cpp_lexer_fileheader_validate( &file->header, length))
    {
       mulle_allocator_free( allocator, file);
       return( NULL);
@@ -531,7 +531,7 @@ static inline void   *pointer_offset( void *p, intptr_t size)
 
 #pragma mark - dump support
 
-void   _lexer_fileheader_dump( struct lexer_fileheader *header, FILE *fp)
+void   _mulle_cpp_lexer_fileheader_dump( struct mulle_cpp_lexer_fileheader *header, FILE *fp)
 {
    fprintf( fp, "magic           : %c%c%c%c\n", (header->magic >> 24) & 0xFF,
                                                 (header->magic >> 16) & 0xFF,
@@ -560,7 +560,7 @@ void   _lexer_fileheader_dump( struct lexer_fileheader *header, FILE *fp)
 
 
 
-void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
+void   _mulle_cpp_lexer_file_dump( struct mulle_cpp_lexer_file *f, FILE *fp)
 {
    long long                  i;
    void                       *tokens_start;
@@ -573,25 +573,25 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
    int                        code;
    long long                  extra_newlines;
    long long                  n_ranges;
-   struct lexer_filerange16   *range16;
-   struct lexer_filerange32   *range32;
-   struct lexer_filerange64   *range64;
-   struct lexer_filetoken16   *token16;
-   struct lexer_filetoken32   *token32;
-   struct lexer_filetoken64   *token64;
+   struct mulle_cpp_lexer_filerange16   *range16;
+   struct mulle_cpp_lexer_filerange32   *range32;
+   struct mulle_cpp_lexer_filerange64   *range64;
+   struct mulle_cpp_lexer_filetoken16   *token16;
+   struct mulle_cpp_lexer_filetoken32   *token32;
+   struct mulle_cpp_lexer_filetoken64   *token64;
    char                       *s;
 
-   _lexer_fileheader_dump( &f->header, fp);
+   _mulle_cpp_lexer_fileheader_dump( &f->header, fp);
 
    fprintf( fp, "tokens        :\n");
 
-   tokens_start = _lexer_file_get_tokens_start( f);
-   tokens_end   = _lexer_file_get_tokens_end( f);
-   ranges_start = _lexer_file_get_ranges_start( f);
-   //ranges_end   = _lexer_file_get_ranges_end( f);
-   hashes_start = _lexer_file_get_hashes_start( f);
-   //hashes_end   = _lexer_file_get_hashes_end( f);
-   newlines_start = _lexer_file_get_newlines_start( f);
+   tokens_start = _mulle_cpp_lexer_file_get_tokens_start( f);
+   tokens_end   = _mulle_cpp_lexer_file_get_tokens_end( f);
+   ranges_start = _mulle_cpp_lexer_file_get_ranges_start( f);
+   //ranges_end   = _mulle_cpp_lexer_file_get_ranges_end( f);
+   hashes_start = _mulle_cpp_lexer_file_get_hashes_start( f);
+   //hashes_end   = _mulle_cpp_lexer_file_get_hashes_end( f);
+   newlines_start = _mulle_cpp_lexer_file_get_newlines_start( f);
 
    i = 0;
    while( (char *) tokens_start < (char *) tokens_end)
@@ -600,20 +600,20 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
       switch( f->header.type)
       {
       case 16 :  token16      = tokens_start;
-                 tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken16));
+                 tokens_start = pointer_offset( tokens_start, sizeof( struct mulle_cpp_lexer_filetoken16));
 
                  code       = token16->code;
                  n_ranges     = token16->n_ranges;
                  break;
 
       case 32 :  token32      = tokens_start;
-                 tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken32));
+                 tokens_start = pointer_offset( tokens_start, sizeof( struct mulle_cpp_lexer_filetoken32));
                  code       = token32->code;
                  n_ranges     = token32->n_ranges;
                  break;
 
       case 64 :  token64      = tokens_start;
-                 tokens_start = pointer_offset( tokens_start, sizeof( struct lexer_filetoken64));
+                 tokens_start = pointer_offset( tokens_start, sizeof( struct mulle_cpp_lexer_filetoken64));
                  code       = token64->code;
                  n_ranges     = token64->n_ranges;
                  break;
@@ -623,13 +623,13 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
 
 
 
-      s = lexer_state_c_string_description( (int) code);
+      s = mulle_cpp_lexer_state_c_string_description( (int) code);
       if( ! s)
-         s = lexer_error_c_string_description( (int) code);
+         s = mulle_cpp_lexer_error_c_string_description( (int) code);
       if( s)
          fprintf( fp, " code=%s", s);
 
-      if( lexer_code_has_hash( code))
+      if( mulle_cpp_lexer_code_has_hash( code))
       {
          fprintf( fp, " hash=0x%llx", (unsigned long long) *(uintptr_t *) hashes_start);
          hashes_start = pointer_offset( hashes_start, sizeof( uintptr_t));
@@ -643,17 +643,17 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
             switch( f->header.type)
             {
             case 16 : range16      = ranges_start;
-                      ranges_start = pointer_offset( ranges_start, sizeof( struct lexer_filerange16));
+                      ranges_start = pointer_offset( ranges_start, sizeof( struct mulle_cpp_lexer_filerange16));
                       fprintf( fp, "%x-%x", range16->start, range16->end);
                       break;
 
             case 32 : range32      = ranges_start;
-                      ranges_start = pointer_offset( ranges_start, sizeof( struct lexer_filerange32));
+                      ranges_start = pointer_offset( ranges_start, sizeof( struct mulle_cpp_lexer_filerange32));
                       fprintf( fp, "%lx-%lx", (unsigned long) range32->start, (unsigned long) range32->end);
                       break;
 
             case 64 : range64      = ranges_start;
-                      ranges_start = pointer_offset( ranges_start, sizeof( struct lexer_filerange64));
+                      ranges_start = pointer_offset( ranges_start, sizeof( struct mulle_cpp_lexer_filerange64));
                       fprintf( fp, "%llx-%llx", (unsigned long long) range64->start, (unsigned long long) range64->end);
                       break;
             }
@@ -666,7 +666,7 @@ void   _lexer_file_dump( struct lexer_file *f, FILE *fp)
          fprintf( fp, "]");
       }
 
-      if( lexer_code_has_extra_newlines( code))
+      if( mulle_cpp_lexer_code_has_extra_newlines( code))
       {
          fprintf( fp, " extra_newlines=%llx",
                            (unsigned long long) *(uintptr_t *) newlines_start);

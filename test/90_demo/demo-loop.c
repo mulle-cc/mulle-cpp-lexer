@@ -1,14 +1,14 @@
-#include <mulle-lexer/mulle-lexer.h>
+#include <mulle-cpp-lexer/mulle-cpp-lexer.h>
 
 
-void   callback( void *self, lexer_sel_t sel, struct lexer *l)
+void   callback( void *self, mulle_cpp_lexer_sel_t sel, struct mulle_cpp_lexer *l)
 {
    char                 buf[ 128];
    int                  len;
-   struct lexer_token   *t;
+   struct mulle_cpp_lexer_token   *t;
 
-   t   = _lexer_get_token( l);
-   len = lexer_token_c_string_description( t, buf, sizeof( buf));
+   t   = _mulle_cpp_lexer_get_token( l);
+   len = mulle_cpp_lexer_token_c_string_description( t, buf, sizeof( buf));
    assert( len < sizeof( buf));
    printf( "%s\n", buf);
 }
@@ -16,16 +16,16 @@ void   callback( void *self, lexer_sel_t sel, struct lexer *l)
 
 int   main( void)
 {
-   struct lexer        l;
-   struct lexer_token  *t;
+   struct mulle_cpp_lexer        l;
+   struct mulle_cpp_lexer_token  *t;
 
-   lexer_init( &l, (char *) "/* comment */\n"
+   mulle_cpp_lexer_init( &l, (char *) "/* comment */\n"
                                     "double foo( char *s)\n"
                                     "{ return( s == \"x\" ? 0.01 : '12' - 1); } // xxx\n",
                                     -1, NULL);
-   _lexer_set_callback( &l, callback, NULL, 0);
-   lexer_loop( &l);
-   lexer_done( &l);
+   _mulle_cpp_lexer_set_callback( &l, callback, NULL, 0);
+   mulle_cpp_lexer_loop( &l);
+   mulle_cpp_lexer_done( &l);
 
    return( 0);
 }

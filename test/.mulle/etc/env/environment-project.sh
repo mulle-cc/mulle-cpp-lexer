@@ -14,7 +14,7 @@ export PROJECT_SOURCE_DIR="DEFAULT"
 #
 #
 #
-export PROJECT_NAME="mulle-lexer"
+export PROJECT_NAME="mulle-cpp-lexer"
 
 
 #

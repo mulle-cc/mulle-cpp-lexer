@@ -1,12 +1,12 @@
-#include <mulle-lexer/mulle-lexer.h>
+#include <mulle-cpp-lexer/mulle-cpp-lexer.h>
 
 
-void   callback( void *self, lexer_sel_t sel, struct lexer *l)
+void   callback( void *self, mulle_cpp_lexer_sel_t sel, struct mulle_cpp_lexer *l)
 {
    char   buf[ 4096];
    int    len;
 
-   len = lexer_token_c_string_description( &l->token, buf, sizeof( buf));
+   len = mulle_cpp_lexer_token_c_string_description( &l->token, buf, sizeof( buf));
    assert( len < sizeof( buf));
    printf( "%s\n", buf);
 }
@@ -33,17 +33,17 @@ static char  *text_to_parse =
 
 int   main( void)
 {
-   struct lexer   l;
+   struct mulle_cpp_lexer   l;
 
-   lexer_init( &l, (char *) text_to_parse, -1, NULL);
-   _lexer_set_callback( &l, callback, NULL, 0);
+   mulle_cpp_lexer_init( &l, (char *) text_to_parse, -1, NULL);
+   _mulle_cpp_lexer_set_callback( &l, callback, NULL, 0);
    do
    {
-      _lexer_next( &l);
+      _mulle_cpp_lexer_next( &l);
       callback( NULL, 0, &l);
    }
-   while( l.token.code != lexer_eof);
+   while( l.token.code != mulle_cpp_lexer_eof);
 
-   lexer_done( &l);
+   mulle_cpp_lexer_done( &l);
    return( 0);
 }

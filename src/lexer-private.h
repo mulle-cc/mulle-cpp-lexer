@@ -74,7 +74,7 @@ static inline void   *mulle_uintptr_next_aligned_pointer( void *l)
 /*
  *
  */
-static inline int   lexer_peek_slow( struct lexer *l)
+static inline int   mulle_cpp_lexer_peek_slow( struct mulle_cpp_lexer *l)
 {
    if( l->s_curr >= l->file_end)
       return( -1);
@@ -82,14 +82,14 @@ static inline int   lexer_peek_slow( struct lexer *l)
 }
 
 
-static inline int  lexer_can_go_fast( struct lexer *l, void *s)
+static inline int  mulle_cpp_lexer_can_go_fast( struct mulle_cpp_lexer *l, void *s)
 {
    return( mulle_uintptr_is_aligned_pointer( s) &&
            (uintptr_t *) s < l->f_sentinel);
 }
 
 
-static inline void  lexer_go_fast( struct lexer *l, void *s)
+static inline void  mulle_cpp_lexer_go_fast( struct mulle_cpp_lexer *l, void *s)
 {
    assert( mulle_uintptr_is_aligned_pointer( s));
 
@@ -97,7 +97,7 @@ static inline void  lexer_go_fast( struct lexer *l, void *s)
 }
 
 
-static inline void   lexer_go_slow( struct lexer *l, void *s)
+static inline void   mulle_cpp_lexer_go_slow( struct mulle_cpp_lexer *l, void *s)
 {
    l->s_curr = s;
 }

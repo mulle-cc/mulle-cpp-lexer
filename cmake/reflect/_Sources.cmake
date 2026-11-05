@@ -16,6 +16,6 @@ src/lexer-file.c
 src/lexer-filecomposer.c
 src/lexer-token.c
 src/lexer-types.c
-src/mulle-lexer.c
-src/mulle-lexer-shlib.c
+src/mulle-cpp-lexer.c
+src/mulle-cpp-lexer-shlib.c
 )

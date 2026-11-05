@@ -1,6 +1,6 @@
 cmake_minimum_required( VERSION 3.5)
 
-project( mulle-lexer C)
+project( mulle-cpp-lexer C)
 #
 # Turn a "Library" into an "Executable"
 # * touch src/main.m
