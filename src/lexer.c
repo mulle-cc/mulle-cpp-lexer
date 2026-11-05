@@ -713,22 +713,6 @@ static inline int   is_terminator_characterclass( int cclass)
 }
 
 
-/* 1 for every character that may appear in an identifier (digits, letters,
- * '_' and the '$' extension), so the scan can decide on one table test and
- * leave the class codes for the single character that ends the identifier */
-static unsigned char   identifiercharacters[ 256] =
-{// 0  1  2  3  4  5  6  7    8  9  A  B  C  D  E  F
-   0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 00
-   0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 10
-   0, 0, 0, 0, 1, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 20 '$'
-   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 0, 0, 0, 0, 0, 0, // 30 0-9
-   0, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 1, 1, 1, 1, 1, // 40 A-Z
-   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 0, 0, 0, 0, 1, // 50 '_'
-   0, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 1, 1, 1, 1, 1, // 60 a-z
-   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 0, 0, 0, 0, 0, // 70
-};
-
-
 static enum lexer_state   grab_identifier_slow( struct lexer *l)
 {
    unsigned char   *p;
@@ -737,7 +721,8 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    uint32_t        hash;
    int             cclass;
 
-   assert( is_identifier_starter_characterclass( l->s_curr[ 0]));
+   assert( is_identifier_starter_characterclass(
+              characterclasses[ (unsigned char) l->s_curr[ 0]]));
    assert( l->token.code == lexer_identifier);
 
    /* The cursor and the hash live in registers for the length of the run and
@@ -746,16 +731,36 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
    p    = (unsigned char *) l->s_curr;
    end  = (unsigned char *) l->file_end;
 
+   /* Four characters per bounds test. The hash chain is serial anyway, so
+    * unrolling only amortises the pointer compare and the branch over four
+    * characters, which the compiler will not do on its own: the run is too
+    * short for it to be worth guessing how far it goes. One table for
+    * everything: digits, letters, '_' and '$' are the classes >= N. Testing
+    * the class in memory keeps it one instruction per character, and the
+    * character that ends the run is classified once, after the loop. */
+#define GRAB_IDENTIFIER_CHARACTER                             \
+   do                                                         \
+   {                                                          \
+      c = *p;                                                 \
+      if( characterclasses[ c] < N)                           \
+         goto done;                                           \
+      hash = _mulle_fnv1a_step_32( hash, (uintptr_t) c);      \
+      p++;                                                    \
+   } while( 0)
+
    for( ;;)
    {
-      while( p < end)
+      while( end - p >= 4)
       {
-         c = *p;
-         if( ! identifiercharacters[ c])
-            break;
-         hash = _mulle_fnv1a_step_32( hash, (uintptr_t) c);
-         p++;
+         GRAB_IDENTIFIER_CHARACTER;
+         GRAB_IDENTIFIER_CHARACTER;
+         GRAB_IDENTIFIER_CHARACTER;
+         GRAB_IDENTIFIER_CHARACTER;
       }
+      while( p < end)
+         GRAB_IDENTIFIER_CHARACTER;
+
+   done :
       l->hash   = hash;
       l->s_curr = (char *) p;
 
@@ -782,6 +787,7 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
       /* a backslash-newline inside the identifier: keep scanning after it */
       p = (unsigned char *) l->s_curr;
    }
+#undef GRAB_IDENTIFIER_CHARACTER
 }
 
 

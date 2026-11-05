@@ -48,7 +48,6 @@ static void   _loop16( struct lexer_filecomposer *composer, struct lexer *l)
    struct lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
-   uintptr_t                           hash;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
@@ -114,7 +113,6 @@ static void   _loop32( struct lexer_filecomposer *composer, struct lexer *l)
    struct lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
-   uintptr_t                           hash;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
@@ -180,7 +178,6 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
    struct lexer_rangearrayenumerator   rover;
    ptrdiff_t                           start;
    ptrdiff_t                           end;
-   uintptr_t                           hash;
    uintptr_t                           *hash_p;
    uintptr_t                           *newlines_p;
 
@@ -201,14 +198,9 @@ static void   _loop64( struct lexer_filecomposer *composer, struct lexer *l)
       token64->code   = l->token.code;
       token64->n_ranges = 0;
 
-      hash  = _mulle_fnv1a_init();
-
       rover = lexer_rangearray_enumerate( &l->token.ranges);
       while( _lexer_rangearrayenumerator_next( &rover, &r))
       {
-         if( _lexer_token_has_hash( &l->token))
-            hash = _mulle_fnv1a_chained( r.start, r.end - r.start, hash);
-
          range64 = _lexer_filecomposer_allocate_range( composer);
 
          start = r.start - l->file_start;
