@@ -182,8 +182,7 @@ static inline struct lexer_range *
 {
    struct lexer_range   *range;
 
-   _lexer_rangearray_reset( &t->ranges);
-   range              = _lexer_rangearray_reserve( &t->ranges);
+   range              = _lexer_rangearray_reset_and_reserve( &t->ranges);
    range->start       = s;
    t->extra_newlines  = 0;
    return( range);
@@ -219,6 +218,25 @@ static inline struct lexer_range *
 
    range        = _lexer_rangearray_reserve( &t->ranges);
    range->start = s2;
+   return( range);
+}
+
+
+//
+// Same as _lexer_token_end, but skips the emptiness test. Valid after
+// _lexer_token_start, which always reserves one range: grabbers only add or
+// split ranges, none of them removes the last one.
+//
+static inline struct lexer_range *
+   _lexer_token_end_unchecked( struct lexer_token *t, char *s)
+{
+   struct mulle__structarray   *base;
+   struct lexer_range          *range;
+
+   base = &t->ranges._array.base;
+   assert( base->_curr != base->_storage);
+   range       = (struct lexer_range *) ((char *) base->_curr - base->_sizeof_struct);
+   range->end  = s;
    return( range);
 }
 

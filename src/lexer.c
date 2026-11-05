@@ -713,30 +713,60 @@ static inline int   is_terminator_characterclass( int cclass)
 }
 
 
+/* 1 for every character that may appear in an identifier (digits, letters,
+ * '_' and the '$' extension), so the scan can decide on one table test and
+ * leave the class codes for the single character that ends the identifier */
+static unsigned char   identifiercharacters[ 256] =
+{// 0  1  2  3  4  5  6  7    8  9  A  B  C  D  E  F
+   0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 00
+   0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 10
+   0, 0, 0, 0, 1, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, // 20 '$'
+   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 0, 0, 0, 0, 0, 0, // 30 0-9
+   0, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 1, 1, 1, 1, 1, // 40 A-Z
+   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 0, 0, 0, 0, 1, // 50 '_'
+   0, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 1, 1, 1, 1, 1, // 60 a-z
+   1, 1, 1, 1, 1, 1, 1, 1,   1, 1, 1, 0, 0, 0, 0, 0, // 70
+};
+
+
 static enum lexer_state   grab_identifier_slow( struct lexer *l)
 {
-   int   c;
-   int   cclass;
+   unsigned char   *p;
+   unsigned char   *end;
+   unsigned char   c;
+   uint32_t        hash;
+   int             cclass;
 
    assert( is_identifier_starter_characterclass( l->s_curr[ 0]));
    assert( l->token.code == lexer_identifier);
 
-   l->hash = _mulle_fnv1a_init_32();
-   while( l->s_curr < l->file_end)
+   /* The cursor and the hash live in registers for the length of the run and
+    * are written back once, instead of touching `l` on every character. */
+   hash = _mulle_fnv1a_init_32();
+   p    = (unsigned char *) l->s_curr;
+   end  = (unsigned char *) l->file_end;
+
+   for( ;;)
    {
-      c      = *l->s_curr++;
-      cclass = characterclasses[ (unsigned char) c];
-
-      // in order of likelyhood
-      if( is_identifier_characterclass( cclass))
+      while( p < end)
       {
-         l->hash = _mulle_fnv1a_step_32( l->hash, (uintptr_t) c);
-         continue;
+         c = *p;
+         if( ! identifiercharacters[ c])
+            break;
+         hash = _mulle_fnv1a_step_32( hash, (uintptr_t) c);
+         p++;
       }
+      l->hash   = hash;
+      l->s_curr = (char *) p;
 
+      if( p >= end)
+         return( lexer_eof);
+
+      /* the character that ended the run is not consumed */
+      cclass = characterclasses[ *p];
+      // in order of likelyhood
       if( is_terminator_characterclass( cclass))
       {
-         --l->s_curr;
          switch( cclass)
          {
          case 'W' : return( lexer_whitespace);
@@ -746,13 +776,12 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
       }
 
       assert( cclass == C);
-      if( parse_continuation_slow( l) == did_parse_continuation)
-         continue;
+      if( parse_continuation_slow( l) != did_parse_continuation)
+         return( lexer_unknown);
 
-      --l->s_curr; // got to be lexer_unknown then
-      return( lexer_unknown);
+      /* a backslash-newline inside the identifier: keep scanning after it */
+      p = (unsigned char *) l->s_curr;
    }
-   return( lexer_eof);
 }
 
 
@@ -770,14 +799,24 @@ static enum lexer_state   grab_identifier_slow( struct lexer *l)
 static enum lexer_state   grab_number_slow( struct lexer *l)
 {
    int              c;
-   int              d;
    lexer_code_t   code;
+   int              d;
+   uint8_t          *end;
+   uint8_t          *p;
 
    assert( l->s_curr[ 0] == '.' || (l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9'));
    assert( l->token.code == lexer_number);
 
    if( l->s_curr[ 0]  >= '0' && l->s_curr[ 0] <= '9')
       l->token.code = lexer_integer;
+
+   /* Digits are the bulk of a number, so consume the leading run with one
+    * compare per character before entering the switch below. */
+   p   = (uint8_t *) l->s_curr;
+   end = (uint8_t *) l->file_end;
+   while( p < end && (uint8_t) (*p - '0') <= 9)
+      p++;
+   l->s_curr = (char *) p;
 
    while( l->s_curr < l->file_end)
    {
@@ -879,8 +918,19 @@ static enum lexer_state   grab_newline_slow( struct lexer *l)
 
 static enum lexer_state   grab_whitespace_slow( struct lexer *l)
 {
-   int   c;
-   int   code;
+   int       c;
+   int       code;
+   uint8_t   *end;
+   uint8_t   *p;
+
+   /* Spaces and tabs make up nearly all whitespace runs. Consume them with a
+    * single compare per character instead of the switch and the s_curr
+    * reload per character below. */
+   p   = (uint8_t *) l->s_curr;
+   end = (uint8_t *) l->file_end;
+   while( p < end && (*p == ' ' || *p == '\t'))
+      p++;
+   l->s_curr = (char *) p;
 
    while( l->s_curr < l->file_end)
    {
@@ -1178,39 +1228,22 @@ static lexer_code_t   lexer_code_for_multichars( lexer_code_t code,
 //
 //
 //
-MULLE_C_STATIC_ALWAYS_INLINE
-enum lexer_state   grab_unknown( struct lexer *l)
+//
+// Everything that is not a plain state start: operators and other multichar
+// tokens, continuations and '#' at a line start. This is kept out of
+// grab_unknown so the inlined identifier/whitespace/number entry does not
+// have to set up the peeked[] array on every single token.
+//
+static enum lexer_state   grab_unknown_slow( struct lexer *l, lexer_code_t code)
 {
    int            c;
-   int            d;
-   lexer_code_t   code;
    int            peeked[ 3];
    int            i;
    int            n;
    int            used;
 
-   while( l->s_curr < l->file_end)
+   for(;;)
    {
-      c      = *l->s_curr;
-      code = lexer_code_for_character( c);
-
-      // this is presumably taken in the majority of cases, so
-      // prefer it
-      if( lexer_code_is_state( code))
-      {
-         // the states possible are
-         //    lexer_newline
-         //    lexer_whitespace
-         //    lexer_identifier
-         //    string
-         //    characters
-         //    number
-         l->token.code = (enum lexer_state) code;
-
-         // reset to start, which can have continuations (yay)
-         return( (*l->functions[ l->token.code])( l));
-      }
-
       l->s_curr++;
       // otherwise just pass through, unless it could be a multichar code
       if( ! lexer_code_is_multichar_start( code))
@@ -1236,7 +1269,7 @@ enum lexer_state   grab_unknown( struct lexer *l)
          default :
          case did_parse_continuation :
             // whoa there, so we are parsing a continuation at the start
-            continue;
+            goto next_character;
          }
       }
 
@@ -1321,9 +1354,41 @@ enum lexer_state   grab_unknown( struct lexer *l)
 
       code = lexer_code_for_character( peeked[ used]);
       return( lexer_code_is_state( code) ? (enum lexer_state) code : lexer_unknown);
-   }
 
-   return( reached_eof( l));
+   next_character :
+      if( l->s_curr >= l->file_end)
+         return( reached_eof( l));
+
+      code = lexer_code_for_character( *l->s_curr);
+      if( lexer_code_is_state( code))
+      {
+         l->token.code = (enum lexer_state) code;
+         return( (*l->functions[ l->token.code])( l));
+      }
+   }
+}
+
+
+//
+// The hot entry. A token starting with a state character (identifier,
+// whitespace, newline, number, string, ...) is dispatched and everything else
+// goes off to grab_unknown_slow.
+//
+MULLE_C_STATIC_ALWAYS_INLINE
+enum lexer_state   grab_unknown( struct lexer *l)
+{
+   lexer_code_t   code;
+
+   if( l->s_curr >= l->file_end)
+      return( reached_eof( l));
+
+   code = lexer_code_for_character( *l->s_curr);
+   if( lexer_code_is_state( code))
+   {
+      l->token.code = (enum lexer_state) code;
+      return( (*l->functions[ l->token.code])( l));
+   }
+   return( grab_unknown_slow( l, code));
 }
 
 
@@ -1345,16 +1410,23 @@ void   _lexer_trace_token( struct lexer *l, FILE *fp)
 
 struct lexer_token   *_lexer_next( struct lexer *l)
 {
-   l->token.code = l->next_state;
+   lexer_code_t   code;
+
+   code = l->next_state;
    _lexer_token_start( &l->token, l->s_curr);
-   assert( l->token.code >= lexer_unknown && l->token.code < n_lexer_states);
+   assert( code >= lexer_unknown && code < n_lexer_states);
    /* lexer_unknown is the common entry state; call its grabber directly so
-    * the compiler can inline it and skip the indirect call through the table */
-   if( l->token.code == lexer_unknown)
+    * the compiler can inline it and skip the indirect call through the table.
+    * It stores token.code itself, so only the table dispatch stores it here
+    * and the store stays off the unknown path. */
+   if( code == lexer_unknown)
       l->next_state = grab_unknown( l);
    else
-      l->next_state = (*l->functions[ l->token.code])( l);
-   _lexer_token_end( &l->token, l->s_curr);
+   {
+      l->token.code = code;
+      l->next_state = (*l->functions[ code])( l);
+   }
+   _lexer_token_end_unchecked( &l->token, l->s_curr);
    l->line += l->token.extra_newlines;
 #if defined( DEBUG) || defined( MULLE_TEST)
    _lexer_trace_token( l, stderr);

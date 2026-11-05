@@ -111,6 +111,7 @@ static inline unsigned int
    return( (unsigned int) (length / sizeof( struct lexer_range)));
 }
 
+
 static inline unsigned int
    lexer_rangearray_get_count( struct lexer_rangearray *array)
 {
@@ -132,7 +133,44 @@ static inline void
 static inline struct lexer_range *
    _lexer_rangearray_reserve( struct lexer_rangearray *array)
 {
+   struct mulle__structarray   *base;
+   struct lexer_range          *range;
+
+   // The array keeps its storage across a reset, so the slot for the next
+   // token is nearly always already allocated. Take it inline and only call
+   // the out-of-line guarantee when storage is missing or exhausted.
+   base = &array->_array.base;
+   if( base->_curr != base->_sentinel)
+   {
+      range        = (struct lexer_range *) base->_curr;
+      base->_curr  = &((char *) base->_curr)[ base->_sizeof_struct];
+      assert( (char *) base->_curr <= (char *) base->_sentinel);
+      return( range);
+   }
+
    return( _mulle_structarray_reserve( &array->_array));
+}
+
+
+// reset + reserve of the first slot. A reset puts _curr back at _storage, so
+// the capacity test of _lexer_rangearray_reserve can be decided from _storage
+// alone, and _curr is written once instead of twice.
+static inline struct lexer_range *
+   _lexer_rangearray_reset_and_reserve( struct lexer_rangearray *array)
+{
+   struct mulle__structarray   *base;
+   struct lexer_range          *range;
+
+   base = &array->_array.base;
+   if( base->_storage != base->_sentinel)
+   {
+      range        = (struct lexer_range *) base->_storage;
+      base->_curr  = &((char *) base->_storage)[ base->_sizeof_struct];
+      return( range);
+   }
+
+   _lexer_rangearray_reset( array);
+   return( _lexer_rangearray_reserve( array));
 }
 
 
