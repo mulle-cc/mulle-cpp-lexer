@@ -3,12 +3,12 @@
 
 void   callback( void *self, mulle_cpp_lexer_sel_t sel, struct mulle_cpp_lexer *l)
 {
-   char   buf[ 4096];
-   int    len;
+   struct mulle_buffer   buffer;
 
-   len = mulle_cpp_lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-   assert( len < sizeof( buf));
-   printf( "%s\n", buf);
+   mulle_buffer_init_default( &buffer);
+   mulle_cpp_lexer_token_c_string_description( &l->token, &buffer);
+   printf( "%s\n", mulle_buffer_get_string( &buffer));
+   mulle_buffer_done( &buffer);
 }
 
 

@@ -21,6 +21,21 @@ struct mulle_cpp_lexer;
 
 typedef void   mulle_cpp_lexer_callback( void *, mulle_cpp_lexer_sel_t, struct mulle_cpp_lexer *);
 
+//
+// Lexer modes.
+//
+// The lexer is a C lexer by default. A mode bit opts in to tokens that C does
+// not have, so that C preprocessing never changes underneath a caller:
+//
+//   mulle_cpp_lexer_mode_caret_caret   `^^` is one token (GLSL logical xor),
+//                                      C keeps lexing it as two `^`
+//
+enum mulle_cpp_lexer_mode
+{
+   mulle_cpp_lexer_mode_default     = 0x0000,
+   mulle_cpp_lexer_mode_caret_caret = 0x0001
+};
+
 // Dealing with extra_newlines.
 //
 // An interesting EOL (non-hidden) for cpp(non-continuation) can only
@@ -74,6 +89,7 @@ struct mulle_cpp_lexer
    char                   debug; // only queried, if defined( DEBUG)
    char                   keeps_string_backslash;   //used for include
    char                   parses_lozenge_string;   //used for include
+   enum mulle_cpp_lexer_mode   mode;   // non-C tokens, see mulle_cpp_lexer_mode
 };
 
 
@@ -231,6 +247,18 @@ static inline void   _mulle_cpp_lexer_set_parses_lozenge_string( struct mulle_cp
 static inline int   _mulle_cpp_lexer_parses_lozenge_string( struct mulle_cpp_lexer *l)
 {
    return( l->parses_lozenge_string);
+}
+
+
+static inline void   _mulle_cpp_lexer_set_mode( struct mulle_cpp_lexer *l, enum mulle_cpp_lexer_mode mode)
+{
+   l->mode = mode;
+}
+
+
+static inline enum mulle_cpp_lexer_mode   _mulle_cpp_lexer_get_mode( struct mulle_cpp_lexer *l)
+{
+   return( l->mode);
 }
 
 

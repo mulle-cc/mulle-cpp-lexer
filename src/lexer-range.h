@@ -352,7 +352,6 @@ static inline int
    char                                *p;
    size_t                              length;
    size_t                              remain;
-   int                                 rval;
 
    p      = other;
    remain = other_len;

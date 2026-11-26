@@ -6,6 +6,9 @@
 #include <assert.h>
 
 
+struct mulle_buffer;
+
+
 //
 //   0 - 15    : lexer state  FULL NOW!
 //  16 - 31    : lexer errors
@@ -110,7 +113,7 @@ enum mulle_cpp_lexer_operator_associativity
 
 //
 // extra of operators low part
-// 12 bits space, 4 used
+// 11 bits space, 8 used
 //
 enum mulle_cpp_lexer_operator_type
 {
@@ -127,10 +130,14 @@ enum mulle_cpp_lexer_operator_type
 
 //
 // we construct 17 bits here
-// 0.0.0.a p.p.p.p o.o.o.o o.o.o.o o.o.o.o
-// where a = associativity
-//       p = precedence
-//       o = operator type (s.a.)
+//
+//   bit 16     : associativity
+//   bits 11-15 : precedence (1-31)
+//   bits 0-10  : operator type (s.a.)
+//
+// The type needs 8 bits and the precedence 5, so both fit together with the
+// associativity bit in the 17 bits. kind, value and the user extra space are
+// untouched.
 //
 static inline int
    mulle_cpp_lexer_code_get_value( mulle_cpp_lexer_code_t code)
@@ -165,22 +172,22 @@ static inline enum mulle_cpp_lexer_operator_associativity
 
 static inline int   mulle_cpp_lexer_code_get_operator_precedence( mulle_cpp_lexer_code_t code)
 {
-   return( (code >> (8 + 7 + 12)) & 0xF);
+   return( (code >> (8 + 7 + 11)) & 0x1F);
 }
 
 
 static inline int   mulle_cpp_lexer_code_get_operator_type( mulle_cpp_lexer_code_t code)
 {
-   return( (code >> (8 + 7)) & 0xFFF);
+   return( (code >> (8 + 7)) & 0x7FF);
 }
 
 
 
 
 #define _LEXER_OPERATOR_EXTRA_CONSTRUCT( associativity, precedence, op)  \
-   (((associativity) ? 0x10000 : 0)    \
-     | ((uint32_t) (precedence) << 12) \
-     | (op))
+   (((associativity) ? 0x10000 : 0)     \
+     | ((uint32_t) (precedence) << 11)  \
+     | ((op) & 0x7FF))
 
 
 #define _LEXER_OPCODE_CONSTRUCT( extra, kind, value)             \
@@ -206,14 +213,14 @@ static inline int   mulle_cpp_lexer_code_get_operator_type( mulle_cpp_lexer_code
          value)
 
 
-static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_make_operator( int precedence,
+static inline mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_make_operator( int precedence,
                                                 enum mulle_cpp_lexer_operator_associativity lr,
                                                 enum mulle_cpp_lexer_operator_type type,
                                                 int value)
 {
-   assert( precedence >= 1 && precedence < 16);
+   assert( precedence >= 1 && precedence < 32);
    assert( lr == mulle_cpp_lexer_operator_associativity_left || lr == mulle_cpp_lexer_operator_associativity_right);
-   assert( type <= 0xFFF);
+   assert( type <= 0x7FF);
    assert( value >= 0 && value <= 0xFF);
    return( _LEXER_OPERATOR_OPCODE( precedence, lr, type, 0, value));
 }
@@ -227,17 +234,21 @@ static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_make_operator( int preceden
 // We fix the documentation precedence in our LEXER_STDC_OPERATOR_OPCODE
 // statements, for the enums but don't use it anywhere else
 //
+// The C ladder is doubled on the way in (2 * (16 - precedence)), so that an
+// operator without a C equivalent can be slotted between two C ones. GLSL's
+// ^^ is such an operator and uses 9, between && (10) and || (8).
+//
 #define LEXER_STDC_OPERATOR_OPCODE( precedence, associativity, op, value) \
-   _LEXER_OPERATOR_OPCODE( 16 - precedence, associativity, op, 0, value)
+   _LEXER_OPERATOR_OPCODE( 2 * (16 - precedence), associativity, op, 0, value)
 
 #define LEXER_STDC_EXTENDED_OPERATOR_OPCODE( precedence, associativity, op, kind, value) \
-   _LEXER_OPERATOR_OPCODE( 16 - precedence, associativity, op, kind, value)
+   _LEXER_OPERATOR_OPCODE( 2 * (16 - precedence), associativity, op, kind, value)
 
 #define LEXER_STDC_MULTICHAR_OPERATOR_OPCODE( precedence, associativity, op, value) \
-   _LEXER_OPERATOR_OPCODE( 16 - precedence, associativity, op, mulle_cpp_lexer_kind_multichar, value)
+   _LEXER_OPERATOR_OPCODE( 2 * (16 - precedence), associativity, op, mulle_cpp_lexer_kind_multichar, value)
 
 #define LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE( precedence, associativity, op, value) \
-   _LEXER_OPERATOR_OPCODE( 16 - precedence, associativity, op, mulle_cpp_lexer_kind_multichar_start, value)
+   _LEXER_OPERATOR_OPCODE( 2 * (16 - precedence), associativity, op, mulle_cpp_lexer_kind_multichar_start, value)
 
 //
 // enum mulle_cpp_lexer_character and enum mulle_cpp_lexer_kind_operator are the exhaustive list of
@@ -365,7 +376,7 @@ enum mulle_cpp_lexer_operator_code
                                                                      mulle_cpp_lexer_operator_integer |
                                                                      mulle_cpp_lexer_operator_binary,
                                                                      '%'),
-   mulle_cpp_lexer_plus         = LEXER_STDC_OPERATOR_OPCODE(  4, mulle_cpp_lexer_operator_associativity_left,  mulle_cpp_lexer_operator_unary |
+   mulle_cpp_lexer_plus         = LEXER_STDC_MULTICHAR_START_OPERATOR_OPCODE(  4, mulle_cpp_lexer_operator_associativity_left,  mulle_cpp_lexer_operator_unary |
                                                         mulle_cpp_lexer_operator_integer |
                                                         mulle_cpp_lexer_operator_binary, '+'),
    mulle_cpp_lexer_questionmark = LEXER_STDC_OPERATOR_OPCODE( 13, mulle_cpp_lexer_operator_associativity_left,
@@ -400,6 +411,13 @@ enum mulle_cpp_lexer_operator_code
                                                                          mulle_cpp_lexer_operator_assignment,      'd'),  // assignment
    mulle_cpp_lexer_circonflex_eq       = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE( 14, mulle_cpp_lexer_operator_associativity_right,
                                                                          mulle_cpp_lexer_operator_assignment,      'e'),  // assignment
+   // GLSL logical xor sits between && and ||. The C ladder is doubled by the
+   // LEXER_STDC macros, so && lands on 10 and || on 8, and 9 is the slot in
+   // between. Nothing evaluates ^^ anyway, as preprocessor expressions are
+   // integer/C++ style in every GLSL ES version.
+   mulle_cpp_lexer_circonflex_circonflex = _LEXER_OPERATOR_OPCODE( 9, mulle_cpp_lexer_operator_associativity_left,
+                                                                         mulle_cpp_lexer_operator_integer |
+                                                                         mulle_cpp_lexer_operator_binary, mulle_cpp_lexer_kind_multichar, 'x'),  // logical xor (GLSL)
    mulle_cpp_lexer_eq_eq               = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE(  7, mulle_cpp_lexer_operator_associativity_left,
                                                                          mulle_cpp_lexer_operator_integer |
                                                                          mulle_cpp_lexer_operator_binary |
@@ -445,6 +463,52 @@ enum mulle_cpp_lexer_operator_code
    mulle_cpp_lexer_star_eq             = LEXER_STDC_MULTICHAR_OPERATOR_OPCODE( 14, mulle_cpp_lexer_operator_associativity_right,
                                                                          mulle_cpp_lexer_operator_assignment,      'w')   // assignment
 };
+
+
+// Informational only, not for real code. These turn the internal, doubled
+// precedence ladder into the numbers the two specifications print. Both
+// specifications make the tightest binding operators the lowest number.
+//
+// C (cppreference): 1 postfix, 2 unary, 3 multiplicative, 4 additive,
+// 5 shift, 6 relational, 7 equality, 8 bitwise and, 9 bitwise xor,
+// 10 bitwise or, 11 logical and, 12 logical or, 13 conditional,
+// 14 assignment, 15 comma. '^^' has no C equivalent and reports 0.
+//
+// GLSL keeps gaps for operators it reserves: 1 grouping, 2 postfix, 3 unary,
+// 4 multiplicative (and reserved '%'), 5 additive, 6 reserved shift,
+// 7 relational, 8 equality, 9 reserved bitwise and, 10 bitwise xor,
+// 11 bitwise or, 12 logical and, 13 logical xor, 14 logical or,
+// 15 conditional, 16 assignment, 17 comma.
+static inline int   mulle_cpp_lexer_code_get_c_precedence( mulle_cpp_lexer_code_t code)
+{
+   int   precedence;
+
+   precedence = mulle_cpp_lexer_code_get_operator_precedence( code);
+   if( precedence & 1)              // '^^' is the only odd entry and not C
+      return( 0);
+   return( 16 - (precedence >> 1));
+}
+
+
+static inline int   mulle_cpp_lexer_code_get_glsl_precedence( mulle_cpp_lexer_code_t code)
+{
+   int   precedence;
+   int   rank;
+
+   precedence = mulle_cpp_lexer_code_get_operator_precedence( code);
+   if( precedence & 1)              // '^^' is the only odd entry (13)
+      return( 13);
+
+   // In GLSL '&' is only the bitwise operator at level 9. Address-of does not
+   // exist, so the unary precedence stored in the shared code must not leak.
+   if( code == (mulle_cpp_lexer_code_t) mulle_cpp_lexer_ampersand)
+      return( 9);
+
+   rank = precedence >> 1;
+   // Tighter than '&&' moves up one from the C number. '||' and everything
+   // looser moves up two, because '^^' was inserted at level 13.
+   return( rank <= 4 ? 18 - rank : 17 - rank);
+}
 
 
 static inline int  mulle_cpp_lexer_is_operator_character( int c)
@@ -681,19 +745,19 @@ static inline int   mulle_cpp_lexer_code_is_integer_operator( mulle_cpp_lexer_co
 }
 
 
-static int   mulle_cpp_lexer_is_unprintable_character( unsigned char c)
+static inline int   mulle_cpp_lexer_is_unprintable_character( unsigned char c)
 {
    return( c < 0x20 || c >= 127);
 }
 
 
-static int   mulle_cpp_lexer_is_nonascii_character( unsigned char c)
+static inline int   mulle_cpp_lexer_is_nonascii_character( unsigned char c)
 {
    return( c >= 0x80);
 }
 
 
-static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_for_character( unsigned char c)
+static inline mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_for_character( unsigned char c)
 {
    extern mulle_cpp_lexer_code_t   mulle_cpp_lexer_ascii_to_code[ 256];
 
@@ -724,7 +788,7 @@ mulle_cpp_lexer_code_t    mulle_cpp_lexer_code_concat( mulle_cpp_lexer_code_t a,
 char     *mulle_cpp_lexer_state_c_string_description( enum mulle_cpp_lexer_state state);
 char     *mulle_cpp_lexer_error_c_string_description( enum mulle_cpp_lexer_error error);
 char     *mulle_cpp_lexer_operator_code_c_string_description( enum mulle_cpp_lexer_operator_code opcode);
-size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code, char *buf, size_t length);
+size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code, struct mulle_buffer *buf);
 
 int   mulle_cpp_lexer_state_for_c_string( uint8_t *s);
 int   mulle_cpp_lexer_error_for_c_string( uint8_t *s);

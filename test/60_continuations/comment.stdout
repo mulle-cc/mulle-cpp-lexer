@@ -1,0 +1,33 @@
+"// a\
+b" = {
+CPP_COMMENT "// a" "b"
+EOF
+}
+"// a\
+\
+b" = {
+CPP_COMMENT "// a" "" "b"
+EOF
+}
+"// a\
+ b\
+ c" = {
+CPP_COMMENT "// a" " b" " c"
+EOF
+}
+"// a\
+b
+" = {
+CPP_COMMENT "// a" "b"
+NEWLINE "
+"
+EOF
+}
+"// a\
+b
+" = {
+CPP_COMMENT "// a" "b"
+NEWLINE "
+"
+EOF
+}

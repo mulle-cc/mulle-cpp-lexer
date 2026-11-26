@@ -3,6 +3,9 @@
 #include "lexer-filecomposer.h"
 #include "lexer-file.h"
 
+#include <mulle-buffer/mulle-buffer.h>
+#include <mulle-sprintf/mulle-sprintf.h>
+
 #include "mulle-bitoperations.h"
 #include "lexer-private.h"
 #include "mulle-c-escapes.h"
@@ -170,7 +173,6 @@ static enum mulle_cpp_lexer_state   grab_eol_comment( struct mulle_cpp_lexer *l)
 {
    char           *sentinel;
    uint8_t        c;
-   char           *s;
    uintptr_t      r;
    unsigned int   i;
 
@@ -192,7 +194,13 @@ slow:
          {
          case '\r' :
          case '\n' :
-            if( l->s_curr[ -1] != '\\')  // continuation detection
+         {
+            char   *backslash;
+
+            // s_curr is one past the line ending, so the character in front of
+            // it is the one that decides whether this line continues.
+            backslash = &l->s_curr[ -2];
+            if( *backslash != '\\')  // continuation detection
             {
                --l->s_curr;
                return( mulle_cpp_lexer_newline);
@@ -202,8 +210,9 @@ slow:
             if( l->s_curr == l->file_end)
                return( mulle_cpp_lexer_eof); // or ?
 
-            _mulle_cpp_lexer_token_split( &l->token, s, l->s_curr);
+            _mulle_cpp_lexer_token_split( &l->token, backslash, l->s_curr);
             goto slow;
+         }
          }
       }
 
@@ -224,7 +233,7 @@ slow:
       }
 
       // parse left over stuff
-      l->s_curr  = &((uint8_t *) l->f_curr)[ i];
+      l->s_curr  = (char *) &((uint8_t *) l->f_curr)[ i];
       sentinel   = l->s_curr + 1;
    }
 }
@@ -326,21 +335,26 @@ slow:
 
       // Continue parse in slow mode for at least one character.
       // (Except if we are at the end)
-      l->s_curr  = &((uint8_t *) l->f_curr)[ i];
+      l->s_curr  = (char *) &((uint8_t *) l->f_curr)[ i];
       sentinel   = l->s_curr + 1;
    }
 }
 
 
-// '#' is at the start of a line, if only spaces and tabs preceed it
+// '#' is at the logical start of a line, if only spaces and tabs precede it
+// on that line. A comment counts as whitespace: C11 5.1.1.2 translation phase
+// 3 replaces it with a single space before directives are recognised, so a
+// directive may follow a comment (including one that spans lines).
 static int   mulle_cpp_lexer_is_at_line_start( struct mulle_cpp_lexer *l, uint8_t *hash)
 {
+   uint8_t   *start;
    uint8_t   *p;
 
-   p = hash - 1;
-   while( p >= (uint8_t *) l->file_start)
+   start = (uint8_t *) l->file_start;
+   p     = hash;
+   while( p > start)
    {
-      switch( *p)
+      switch( p[ -1])
       {
       case ' '  :
       case '\t' :
@@ -349,6 +363,20 @@ static int   mulle_cpp_lexer_is_at_line_start( struct mulle_cpp_lexer *l, uint8_
       case '\r' :
       case '\n' :
          return( 1);
+      case '/'  :
+         // a closing '*/': step back over the whole block comment
+         if( p - 1 > start && p[ -2] == '*')
+         {
+            p -= 2;
+            while( p > start && ! (p[ -1] == '/' && p[ 0] == '*'))
+               --p;
+            if( p > start)
+            {
+               --p;
+               continue;
+            }
+         }
+         return( 0);
       default   :
          return( 0);
       }
@@ -368,9 +396,7 @@ static enum mulle_cpp_lexer_state   grab_ignored( struct mulle_cpp_lexer *l)
 
    sentinel = l->s_curr;
    for(;;)
-   {
-slow:
-      sentinel = mulle_uintptr_next_aligned_pointer( sentinel);
+   {      sentinel = mulle_uintptr_next_aligned_pointer( sentinel);
       if( sentinel > l->file_end)
          sentinel = l->file_end;
       while( l->s_curr < sentinel)
@@ -426,7 +452,7 @@ slow:
       }
 
       // parse left over stuff
-      l->s_curr  = &((uint8_t *) l->f_curr)[ i];
+      l->s_curr  = (char *) &((uint8_t *) l->f_curr)[ i];
       sentinel   = l->s_curr + 1;
    }
 }
@@ -447,7 +473,6 @@ static enum mulle_cpp_lexer_state   grab_characters_slow( struct mulle_cpp_lexer
 {
    int                                c;
    int                                d;
-   enum mulle_escape_character_type   escape_type;
 
    assert( l->token.code == mulle_cpp_lexer_characters);
    assert( l->s_curr[ 0] == '\'');
@@ -464,11 +489,11 @@ static enum mulle_cpp_lexer_state   grab_characters_slow( struct mulle_cpp_lexer
          goto unexpected_nl;
 
       case '\\' :
-         d           = mulle_cpp_lexer_peek_slow( l);
-         escape_type = mulle_get_escape_character_type( d);
-         if( escape_type != escape_invalid)
+         d = mulle_cpp_lexer_peek_slow( l);
+         if( d != '\r' && d != '\n' && d)
          {
-            // skip escaped char
+            // universal character names and conditionally supported
+            // escapes both skip exactly one character
             ++l->s_curr;
             break;
          }
@@ -532,9 +557,10 @@ static enum mulle_cpp_lexer_state   grab_string_slow( struct mulle_cpp_lexer *l)
             break;
 
          d = mulle_cpp_lexer_peek_slow( l);
-         if( mulle_get_escape_character_type( d) != escape_invalid)
+         if( d != '\r' && d != '\n' && d)
          {
-            // skip escaped char
+            // universal character names and conditionally supported
+            // escapes both skip exactly one character
             ++l->s_curr;
             break;
          }
@@ -564,7 +590,6 @@ unexpected_nl:
 static enum mulle_cpp_lexer_state   grab_lozenge_string_slow( struct mulle_cpp_lexer *l)
 {
    int   c;
-   int   d;
 
    assert( l->token.code == mulle_cpp_lexer_lozenge_string);
    assert( l->s_curr[ 0] == '<');
@@ -587,8 +612,6 @@ static enum mulle_cpp_lexer_state   grab_lozenge_string_slow( struct mulle_cpp_l
 
    l->token.code = mulle_cpp_lexer_error_truncated_string;
    return( mulle_cpp_lexer_eof);
-
-missing_closing_quote:
 unexpected_nl:
    l->token.code = mulle_cpp_lexer_error_truncated_string;
    return( mulle_cpp_lexer_unknown);
@@ -663,28 +686,6 @@ static char   characterclasses[ 256] =
 };
 
 
-static inline int   is_identifier_characterclass( int cclass)
-{
-   return( cclass >= N);
-}
-
-static inline int   is_identifier_character( int c)
-{
-   return( is_identifier_characterclass( characterclasses[ (unsigned char) c]));
-}
-
-
-static inline int   is_digit_characterclass( int cclass)
-{
-   return( cclass == N);
-}
-
-static inline int   is_digit_character( int c)
-{
-   return( is_digit_characterclass( characterclasses[ (unsigned char) c]));
-}
-
-
 static inline int   is_letter_characterclass( int cclass)
 {
    return( cclass == A);
@@ -699,11 +700,6 @@ static inline int   is_letter_character( int c)
 static inline int   is_identifier_starter_characterclass( int cclass)
 {
    return( cclass >= A);
-}
-
-static inline int   is_identifier_starter_character( int c)
-{
-   return( is_identifier_starter_characterclass( characterclasses[ (unsigned char) c]));
 }
 
 
@@ -974,36 +970,6 @@ static enum mulle_cpp_lexer_state   grab_whitespace_slow( struct mulle_cpp_lexer
 }
 
 
-static enum mulle_cpp_lexer_state   grab_ignored_slow( struct mulle_cpp_lexer *l)
-{
-   int        c;
-
-   while( l->s_curr < l->file_end)
-   {
-      c = (unsigned char) *l->s_curr++;
-      switch( c)
-      {
-      case '\r' :
-      case '\n' :
-         mulle_cpp_lexer_cr_lf_slow_extra( l, c);
-         continue;
-
-      case '#'  :
-         if( mulle_cpp_lexer_is_at_line_start( l, (uint8_t *) &l->s_curr[ -1]))
-         {
-            l->s_curr--;
-            return( mulle_cpp_lexer_cpp);  // cpp will have to reset this
-         }
-         break;
-//      case '\\' :
-//         if( parse_continuation_slow( l) == did_parse_continuation)
-//            continue;
-      }
-   }
-   return( mulle_cpp_lexer_eof);
-}
-
-
 #pragma mark - always slow grabbers
 
 
@@ -1024,7 +990,8 @@ static enum mulle_cpp_lexer_state   reached_eof( struct mulle_cpp_lexer *l)
 
 // may return either an code or the following states
 // mulle_cpp_lexer_number, mulle_cpp_lexer_multiline_comment, mulle_cpp_lexer_eol_comment
-static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_for_multichars( mulle_cpp_lexer_code_t code,
+static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_for_multichars( struct mulle_cpp_lexer *l,
+                                                          mulle_cpp_lexer_code_t code,
                                                           int *peeked,
                                                           int n,
                                                           int *used)
@@ -1152,10 +1119,21 @@ static mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_for_multichars( mulle_cpp_l
       break;
 
    case mulle_cpp_lexer_circonflex :   // and for ^=
-      if( d == '=')
+      switch( d)
       {
+      case '=' :
          *used = 1;
          return( mulle_cpp_lexer_circonflex_eq);
+
+      case '^' :
+         // GLSL has ^^, C has a ^ ^b. Only the mode that asked for it gets
+         // the single token.
+         if( l->mode & mulle_cpp_lexer_mode_caret_caret)
+         {
+            *used = 1;
+            return( mulle_cpp_lexer_circonflex_circonflex);
+         }
+         break;
       }
       break;
 
@@ -1308,7 +1286,7 @@ static enum mulle_cpp_lexer_state   grab_unknown_slow( struct mulle_cpp_lexer *l
          return( mulle_cpp_lexer_unknown);  // isn't eof for sure ?
       }
 
-      l->token.code = mulle_cpp_lexer_code_for_multichars( code, peeked, n, &used);
+      l->token.code = mulle_cpp_lexer_code_for_multichars( l, code, peeked, n, &used);
 
       /* starting line with '#' is special line for cpp */
       switch( l->token.code)
@@ -1405,14 +1383,12 @@ void   _mulle_cpp_lexer_trace_token( struct mulle_cpp_lexer *l, FILE *fp)
 {
    if( l->debug)
    {
-      auto char  buf[ 2048];
-      size_t     len;
+      auto struct mulle_buffer   buffer;
 
-      len = mulle_cpp_lexer_token_c_string_description( &l->token, buf, sizeof( buf));
-      if( len > sizeof( buf))
-         fprintf( fp, "token: %.*s...\n", (int) sizeof( buf) - 1, buf);
-      else
-         fprintf( fp, "token: %.*s\n", (int) len, buf);
+      mulle_buffer_init_default( &buffer);
+      mulle_cpp_lexer_token_c_string_description( &l->token, &buffer);
+      fprintf( fp, "token: %s\n", mulle_buffer_get_string( &buffer));
+      mulle_buffer_done( &buffer);
    }
 }
 
@@ -1559,6 +1535,7 @@ void   mulle_cpp_lexer_init( struct mulle_cpp_lexer *l, char *s, uintptr_t lengt
    l->debug                         = 0;
    l->keeps_string_backslash        = 0;
    l->parses_lozenge_string         = 0;
+   l->mode                          = mulle_cpp_lexer_mode_default;
 }
 
 
@@ -1574,7 +1551,6 @@ void   mulle_cpp_lexer_done( struct mulle_cpp_lexer *l)
 int   mulle_cpp_lexer_write( struct mulle_cpp_lexer *l, char *filename)
 {
    struct mulle_cpp_lexer_filecomposer   composer;
-   int                         type;
    int                         rval;
    struct mulle_utf8data      source;
 

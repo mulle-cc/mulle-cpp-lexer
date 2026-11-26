@@ -1,0 +1,40 @@
+,    stored= 2 c=15 glsl=17  ok
+=    stored= 4 c=14 glsl=16  ok
++=   stored= 4 c=14 glsl=16  ok
+-=   stored= 4 c=14 glsl=16  ok
+*=   stored= 4 c=14 glsl=16  ok
+/=   stored= 4 c=14 glsl=16  ok
+%=   stored= 4 c=14 glsl=16  ok
+<<=  stored= 4 c=14 glsl=16  ok
+>>=  stored= 4 c=14 glsl=16  ok
+&=   stored= 4 c=14 glsl=16  ok
+^=   stored= 4 c=14 glsl=16  ok
+|=   stored= 4 c=14 glsl=16  ok
+?:   stored= 6 c=13 glsl=15  ok
+:    stored= 6 c=13 glsl=15  ok
+||   stored= 8 c=12 glsl=14  ok
+^^   stored= 9 c= 0 glsl=13  ok
+&&   stored=10 c=11 glsl=12  ok
+|    stored=12 c=10 glsl=11  ok
+^    stored=14 c= 9 glsl=10  ok
+==   stored=18 c= 7 glsl= 8  ok
+!=   stored=18 c= 7 glsl= 8  ok
+<    stored=20 c= 6 glsl= 7  ok
+>    stored=20 c= 6 glsl= 7  ok
+<=   stored=20 c= 6 glsl= 7  ok
+>=   stored=20 c= 6 glsl= 7  ok
+<<   stored=22 c= 5 glsl= 6  ok
+>>   stored=22 c= 5 glsl= 6  ok
++    stored=24 c= 4 glsl= 5  ok
+-    stored=24 c= 4 glsl= 5  ok
+*    stored=26 c= 3 glsl= 4  ok
+/    stored=26 c= 3 glsl= 4  ok
+%    stored=26 c= 3 glsl= 4  ok
+!    stored=28 c= 2 glsl= 3  ok
+~    stored=28 c= 2 glsl= 3  ok
+++   stored=28 c= 2 glsl= 3  ok
+--   stored=28 c= 2 glsl= 3  ok
+&    stored=28 c= 2 glsl= 9  ok
+.    stored=30 c= 1 glsl= 2  ok
+->   stored=30 c= 1 glsl= 2  ok
+^^ sits between || and &&

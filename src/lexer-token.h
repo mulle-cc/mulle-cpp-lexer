@@ -326,7 +326,6 @@ static inline void  _mulle_cpp_lexer_token_copy( struct mulle_cpp_lexer_token *d
 
 
 size_t   mulle_cpp_lexer_token_c_string_description( struct mulle_cpp_lexer_token *t,
-                                           char *buf,
-                                           size_t length);
+                                           struct mulle_buffer *buf);
 
 #endif

@@ -3,6 +3,9 @@
 #include <string.h>
 #include <stdio.h>
 
+#include <mulle-buffer/mulle-buffer.h>
+#include <mulle-sprintf/mulle-sprintf.h>
+
 
 #ifdef U
 #undef U
@@ -115,7 +118,12 @@ mulle_cpp_lexer_code_t    mulle_cpp_lexer_code_concat( mulle_cpp_lexer_code_t a,
       }
       break;
 
-   case mulle_cpp_lexer_circonflex  : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_circonflex_eq : 0);
+   case mulle_cpp_lexer_circonflex :
+      switch( b)
+      {
+      case mulle_cpp_lexer_eq       : return( mulle_cpp_lexer_circonflex_eq);
+      }
+      break;
 
    case mulle_cpp_lexer_eq          : return( b == mulle_cpp_lexer_eq ? mulle_cpp_lexer_eq_eq : 0);
 
@@ -239,6 +247,7 @@ char  *mulle_cpp_lexer_operator_code_c_string_description( enum mulle_cpp_lexer_
    case mulle_cpp_lexer_bar_bar              : return( "||");
    case mulle_cpp_lexer_bar_eq               : return( "|=");
    case mulle_cpp_lexer_circonflex_eq        : return( "^=");
+   case mulle_cpp_lexer_circonflex_circonflex: return( "^^");
    case mulle_cpp_lexer_eq_eq                : return( "==");
    case mulle_cpp_lexer_gt_eq                : return( ">=");
    case mulle_cpp_lexer_gt_gt                : return( ">>");
@@ -346,6 +355,7 @@ unsigned int   mulle_cpp_lexer_code_get_index( mulle_cpp_lexer_code_t code)
    case mulle_cpp_lexer_bar_bar              : return( 'C');
    case mulle_cpp_lexer_bar_eq               : return( 'D');
    case mulle_cpp_lexer_circonflex_eq        : return( 'E');
+   case mulle_cpp_lexer_circonflex_circonflex: return( 'X');
    case mulle_cpp_lexer_eq_eq                : return( 'F');
    case mulle_cpp_lexer_gt_eq                : return( 'G');
    case mulle_cpp_lexer_gt_gt                : return( 'H');
@@ -420,6 +430,7 @@ mulle_cpp_lexer_code_t   mulle_cpp_lexer_code_with_index( unsigned int index)
    case 'C' : return( mulle_cpp_lexer_bar_bar);
    case 'D' : return( mulle_cpp_lexer_bar_eq);
    case 'E' : return( mulle_cpp_lexer_circonflex_eq);
+   case 'X' : return( mulle_cpp_lexer_circonflex_circonflex);
    case 'F' : return( mulle_cpp_lexer_eq_eq);
    case 'G' : return( mulle_cpp_lexer_gt_eq);
    case 'H' : return( mulle_cpp_lexer_gt_gt);
@@ -615,9 +626,12 @@ int   mulle_cpp_lexer_operator_for_c_string( uint8_t *s)
       return( mulle_cpp_lexer_questionmark);
 
    case '^' :
+      // no mode here, like all the other entries: this maps syntax to opcode,
+      // and the lexer decides if ^^ ever reaches a caller (only in GLSL mode)
       switch( s[ 1])
       {
       case '=' : return( mulle_cpp_lexer_circonflex_eq);
+      case '^' : return( mulle_cpp_lexer_circonflex_circonflex);
       }
       return( mulle_cpp_lexer_circonflex);
 
@@ -640,7 +654,7 @@ int   mulle_cpp_lexer_operator_for_c_string( uint8_t *s)
 }
 
 
-size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code, char *buf, size_t length)
+size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code, struct mulle_buffer *buf)
 {
    char   *s;
    int    value;
@@ -673,14 +687,14 @@ size_t   mulle_cpp_lexer_code_c_string_description( mulle_cpp_lexer_code_t code,
             {
                value = mulle_cpp_lexer_code_get_value( code);
                if( mulle_cpp_lexer_code_is_utf8( code))
-                  return( snprintf( buf, length, "UTF8 %0x", value));
+                  return( mulle_buffer_sprintf( buf, "UTF8 %0x", value));
                else
                   if( mulle_cpp_lexer_code_is_unprintable( code))
-                     return( snprintf( buf, length, "ASCII %d", value));
+                     return( mulle_buffer_sprintf( buf, "ASCII %d", value));
                   else
-                     return( snprintf( buf, length, "ASCII '%c'", value));
+                     return( mulle_buffer_sprintf( buf, "ASCII '%c'", value));
             }
 
    assert( s);
-   return( snprintf( buf, length, "%s%s", info, s));
+   return( mulle_buffer_sprintf( buf, "%s%s", info, s));
 }

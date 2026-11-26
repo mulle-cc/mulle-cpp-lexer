@@ -336,7 +336,7 @@ static inline struct mulle_cpp_lexer_token   *mulle_cpp_lexer_filelexer_next_tok
 }
 
 
-static void   _mulle_cpp_lexer_filelexer_loop( struct mulle_cpp_lexer_filelexer *p)
+static inline void   _mulle_cpp_lexer_filelexer_loop( struct mulle_cpp_lexer_filelexer *p)
 {
    while( _mulle_cpp_lexer_filelexer_next_token( p))
       _mulle_cpp_lexer_perform_callback( &p->l);
