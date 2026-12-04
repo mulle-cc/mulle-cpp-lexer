@@ -40,3 +40,4 @@ craftinfo/xxhash-craftinfo/
 tmp.tok
 *.ref
 *.tmp.*
+*.*-workspace

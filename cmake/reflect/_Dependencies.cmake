@@ -27,7 +27,7 @@ else()
 endif()
 
 #
-# Generated from sourcetree: 69ED8703-612C-4F8D-AE0B-69191039336D;mulle-core;no-all-load,no-cmake-loader,no-cmake-searchpath,no-import;
+# Generated from sourcetree: A037C5D0-8F1A-4A3A-9F57-C39C3FBF70CB;mulle-core;no-all-load,no-cmake-loader,no-cmake-searchpath,no-import,no-singlephase;
 # Disable with : `mulle-sourcetree mark mulle-core no-link`
 # Disable for this platform: `mulle-sourcetree mark mulle-core no-cmake-platform-${MULLE_UNAME}`
 # Disable for a sdk: `mulle-sourcetree mark mulle-core no-cmake-sdk-<name>`

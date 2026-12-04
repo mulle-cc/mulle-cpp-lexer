@@ -16,7 +16,7 @@
 
 // To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove mulle-core`
-// (Use 69ED8703-612C-4F8D-AE0B-69191039336D instead of mulle-core, if there are duplicate entries)
+// (Use A037C5D0-8F1A-4A3A-9F57-C39C3FBF70CB instead of mulle-core, if there are duplicate entries)
 //
 // You can tweak the following #include with these commands:
 //    remove #include: `mulle-sde dependency mark mulle-core no-header`
