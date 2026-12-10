@@ -53,3 +53,21 @@ export PROJECT_DIALECT="c"
 export PROJECT_EXTENSIONS="c"
 
 
+#
+#
+#
+export TEST_PROJECT_URL="https://github.com/mulle-cc/mulle-cpp-lexer/archive/latest.tar.gz"
+
+
+#
+#
+#
+export TEST_PROJECT_NODETYPE="tar"
+
+
+#
+#
+#
+export TEST_PROJECT_TAG="latest"
+
+

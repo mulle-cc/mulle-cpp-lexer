@@ -506,6 +506,11 @@ static inline int   mulle_cpp_lexer_state_is_error( enum mulle_cpp_lexer_state s
 `mulle_cpp_lexer_newline` is a separate token. `mulle_cpp_lexer_eof` behaves
 like a zero-sized whitespace token and reports `extra_newlines == 1`.
 
+Number scanning follows the C preprocessor `pp-number` rule and accepts C23
+digit separators: a single quote (`'`) that is followed by a digit or letter is
+part of the number, so `0xFFFF'FFFF` is one `mulle_cpp_lexer_number` token. A
+quote that is not followed by a digit or letter still ends the number.
+
 #### `enum mulle_cpp_lexer_error`
 
 ```c
