@@ -88,6 +88,24 @@ tokens are stored as 16-, 32-, or 64-bit offsets depending on source size.
 
 ## 3. Core API & Data Structures
 
+The umbrella header `<mulle-cpp-lexer/mulle-cpp-lexer.h>` defines the version
+macro and its accessors, then includes every header documented below:
+
+```c
+#define MULLE__CPP__LEXER_VERSION  ((0 << 20) | (7 << 8) | 56)
+
+static inline unsigned int   mulle_cpp_lexer_get_version_major( void)
+static inline unsigned int   mulle_cpp_lexer_get_version_minor( void)
+static inline unsigned int   mulle_cpp_lexer_get_version_patch( void)
+
+extern uint32_t   mulle_cpp_lexer_get_version( void);
+```
+
+`MULLE__CPP__LEXER_VERSION` packs major, minor and patch as
+`(major << 20) | (minor << 8) | patch`; the current value is 0.7.56. The
+`_major`/`_minor`/`_patch` variants decode individual components, and
+`mulle_cpp_lexer_get_version` returns the packed value.
+
 ### 3.1. `lexer.h`
 
 #### `mulle_cpp_lexer_sel_t` and callback type

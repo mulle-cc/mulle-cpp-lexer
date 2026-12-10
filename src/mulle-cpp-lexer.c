@@ -43,5 +43,5 @@ int   __MULLE_CPP_LEXER_ranlib__;
 
 uint32_t   mulle_cpp_lexer_get_version( void)
 {
-   return( MULLE_CPP_LEXER_VERSION);
+   return( MULLE__CPP__LEXER_VERSION);
 }
