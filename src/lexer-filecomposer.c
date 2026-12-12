@@ -43,6 +43,7 @@
 #include "include-private.h"
 
 #include <errno.h>
+#include <string.h>
 
 /*
  *
@@ -101,6 +102,7 @@ static void   _loop16( struct mulle_cpp_lexer_filecomposer *composer, struct mul
          continue;
 
       token16           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
+      memset( token16, 0, sizeof( *token16));
       token16->code   = l->token.code;
       token16->n_ranges = 0;
 
@@ -165,6 +167,7 @@ static void   _loop32( struct mulle_cpp_lexer_filecomposer *composer, struct mul
          continue;
 
       token32           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
+      memset( token32, 0, sizeof( *token32));
       token32->code   = l->token.code;
       token32->n_ranges = 0;
 
@@ -230,6 +233,7 @@ static void   _loop64( struct mulle_cpp_lexer_filecomposer *composer, struct mul
          continue;
 
       token64           = _mulle_cpp_lexer_filecomposer_allocate_token( composer);
+      memset( token64, 0, sizeof( *token64));
       token64->code   = l->token.code;
       token64->n_ranges = 0;
 
