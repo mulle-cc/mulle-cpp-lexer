@@ -1136,6 +1136,8 @@ int   mulle_cpp_lexer_filecomposer_write( struct mulle_cpp_lexer_filecomposer *c
 - `mulle_cpp_lexer_filecomposer_loop`: lex `l` into the composer's arrays.
   Returns `0` on success, `-1` for invalid arguments, or a negative longjmp
   code. It uses the source size to pick the 16/32/64 storage automatically.
+  Each reserved token record is zeroed before its fields are written, so the
+  persisted token section is deterministic.
 - `mulle_cpp_lexer_filecomposer_write`: write the header and all sections to
   `filename`. Returns `0` on success, `-1` on I/O or argument error.
 
